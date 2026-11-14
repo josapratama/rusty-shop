@@ -37,6 +37,14 @@ const PAYMENT_METHODS: PaymentOption[] = [
   },
 ];
 
+const DELIVERY_NOTE_PRESETS = [
+  "📦 Tolong jangan dibanting (Fragile)",
+  "📞 Hubungi via WA/telepon sebelum diantar",
+  "🚪 Titipkan di pos satpam / depan pintu",
+  "🏢 Kirim saat jam kerja kantor (09.00 - 17.00)",
+  "⚡ Mohon dikemas rapat & aman ya",
+];
+
 const emptyAddress: CreateAddressRequest = {
   label: "Rumah",
   recipient_name: "",
@@ -406,14 +414,49 @@ export default function CheckoutPage() {
 
           {/* Notes */}
           <div className="card p-5">
-            <h3 className="font-semibold text-gray-900 mb-3">
-              Catatan (opsional)
+            <h3 className="font-semibold text-gray-900 mb-1">
+              Catatan Pengiriman (opsional)
             </h3>
+            <p className="text-xs text-gray-500 mb-3">
+              Pilih instruksi cepat atau ketik catatan khusus untuk kurir & penjual:
+            </p>
+
+            {/* Quick Delivery Presets */}
+            <div className="flex flex-wrap gap-2 mb-3">
+              {DELIVERY_NOTE_PRESETS.map((preset) => {
+                const isActive = notes.includes(preset);
+                return (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => {
+                      if (isActive) {
+                        const updated = notes
+                          .replace(preset, "")
+                          .replace(/\n\n+/g, "\n")
+                          .trim();
+                        setNotes(updated);
+                      } else {
+                        setNotes((prev) => (prev ? `${prev}\n${preset}` : preset));
+                      }
+                    }}
+                    className={`text-xs px-2.5 py-1.5 rounded-lg border transition-colors flex items-center gap-1 ${
+                      isActive
+                        ? "bg-primary-50 border-primary-300 text-primary-700 font-semibold"
+                        : "bg-gray-50 border-gray-200 text-gray-600 hover:bg-gray-100"
+                    }`}
+                  >
+                    <span>{preset}</span>
+                  </button>
+                );
+              })}
+            </div>
+
             <textarea
               rows={3}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="Catatan untuk penjual..."
+              placeholder="Contoh: Titipkan di satpam jika sedang tidak di rumah..."
               className="input-field text-sm"
             />
           </div>

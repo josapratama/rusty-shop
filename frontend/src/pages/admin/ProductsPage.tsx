@@ -1,4 +1,4 @@
-import { useState, useRef, type FormEvent } from "react";
+import { useState, useRef, useMemo, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { productService } from "../../services/productService";
 import { categoryService } from "../../services/categoryService";
@@ -11,7 +11,18 @@ import type {
   ProductImageInput,
   ProductListItem,
 } from "../../types";
-import { Plus, Pencil, Trash2, X, Search, Upload, Image as ImageIcon, Star } from "lucide-react";
+import {
+  Plus,
+  Pencil,
+  Trash2,
+  X,
+  Search,
+  Upload,
+  Image as ImageIcon,
+  Star,
+  Filter,
+  AlertTriangle,
+} from "lucide-react";
 import toast from "react-hot-toast";
 
 interface ProductForm {
@@ -41,6 +52,10 @@ const emptyForm: ProductForm = {
 export default function ProductsPage() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState<string>("");
+  const [stockFilter, setStockFilter] = useState<
+    "all" | "in_stock" | "low_stock" | "out_of_stock"
+  >("all");
   const [showModal, setShowModal] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const [form, setForm] = useState<ProductForm>(emptyForm);
@@ -117,6 +132,28 @@ export default function ProductsPage() {
     queryKey: ["categories"],
     queryFn: () => categoryService.list().then((r) => r.data.data),
   });
+
+  const filteredProducts = useMemo(() => {
+    if (!data?.data) return [];
+    return data.data.filter((p) => {
+      if (selectedCategory && p.category_name !== selectedCategory) {
+        return false;
+      }
+      if (stockFilter === "in_stock" && p.stock <= 10) return false;
+      if (stockFilter === "low_stock" && (p.stock <= 0 || p.stock > 10)) return false;
+      if (stockFilter === "out_of_stock" && p.stock > 0) return false;
+      return true;
+    });
+  }, [data?.data, selectedCategory, stockFilter]);
+
+  const hasFilterActive = selectedCategory !== "" || stockFilter !== "all" || search !== "";
+
+  const resetAdminFilters = () => {
+    setSearch("");
+    setSelectedCategory("");
+    setStockFilter("all");
+    setPage(1);
+  };
 
   const openCreate = () => {
     setEditId(null);
@@ -219,21 +256,70 @@ export default function ProductsPage() {
         </button>
       </div>
 
-      {/* Search */}
-      <div className="relative mb-4 max-w-sm">
-        <Search
-          size={16}
-          className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-        />
-        <input
-          value={search}
-          onChange={(e) => {
-            setSearch(e.target.value);
-            setPage(1);
-          }}
-          placeholder="Cari produk..."
-          className="input-field pl-9"
-        />
+      {/* Filter & Search Bar */}
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 mb-5">
+        <div className="flex flex-wrap items-center gap-3 flex-1">
+          {/* Search */}
+          <div className="relative min-w-[200px] flex-1 sm:max-w-xs">
+            <Search
+              size={16}
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+            />
+            <input
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
+              placeholder="Cari nama produk..."
+              className="input-field pl-9 text-sm"
+            />
+          </div>
+
+          {/* Category Filter */}
+          <select
+            value={selectedCategory}
+            onChange={(e) => setSelectedCategory(e.target.value)}
+            className="input-field text-sm py-2 px-3 bg-white w-full sm:w-auto"
+          >
+            <option value="">Semua Kategori</option>
+            {categories?.map((cat) => (
+              <option key={cat.id} value={cat.name}>
+                {cat.name}
+              </option>
+            ))}
+          </select>
+
+          {/* Stock Status Filter */}
+          <select
+            value={stockFilter}
+            onChange={(e) =>
+              setStockFilter(
+                e.target.value as "all" | "in_stock" | "low_stock" | "out_of_stock"
+              )
+            }
+            className="input-field text-sm py-2 px-3 bg-white w-full sm:w-auto"
+          >
+            <option value="all">Semua Status Stok</option>
+            <option value="in_stock">Stok Aman (&gt; 10)</option>
+            <option value="low_stock">Stok Menipis (1 - 10)</option>
+            <option value="out_of_stock">Stok Habis (0)</option>
+          </select>
+
+          {/* Reset Filters */}
+          {hasFilterActive && (
+            <button
+              onClick={resetAdminFilters}
+              className="text-xs text-red-600 hover:text-red-700 hover:underline flex items-center gap-1 font-medium px-2 py-1"
+            >
+              <X size={13} /> Reset Filter
+            </button>
+          )}
+        </div>
+
+        <div className="text-xs text-gray-500 text-right">
+          Menampilkan <strong>{filteredProducts.length}</strong> produk
+        </div>
       </div>
 
       {isLoading ? (
@@ -265,65 +351,79 @@ export default function ProductsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {data?.data?.map((p) => (
-                  <tr key={p.id} className="hover:bg-gray-50">
-                    <td className="px-5 py-3">
-                      <div className="flex items-center gap-3">
-                        <img
-                          src={
-                            p.primary_image ??
-                            "https://placehold.co/40x40?text=?"
-                          }
-                          alt=""
-                          className="w-10 h-10 rounded-lg object-cover"
-                        />
-                        <span className="font-medium text-sm">{p.name}</span>
-                      </div>
-                    </td>
-                    <td className="px-5 py-3 text-sm text-gray-500">
-                      {p.category_name}
-                    </td>
-                    <td className="px-5 py-3 text-sm font-medium">
-                      {formatCurrency(p.price)}
-                    </td>
-                    <td className="px-5 py-3 text-sm">
-                      <span
-                        className={
-                          p.stock === 0 ? "text-red-600 font-medium" : ""
-                        }
-                      >
-                        {p.stock}
-                      </span>
-                    </td>
-                    <td className="px-5 py-3">
-                      <span
-                        className={`text-xs px-2 py-1 rounded-full ${
-                          p.is_active
-                            ? "bg-green-100 text-green-700"
-                            : "bg-gray-100 text-gray-600"
-                        }`}
-                      >
-                        {p.is_active ? "Aktif" : "Nonaktif"}
-                      </span>
-                    </td>
-                    <td className="px-5 py-3 text-right">
-                      <div className="flex items-center justify-end gap-2">
-                        <button
-                          onClick={() => openEdit(p.id)}
-                          className="p-1.5 text-blue-600 hover:bg-blue-50 rounded"
-                        >
-                          <Pencil size={15} />
-                        </button>
-                        <button
-                          onClick={() => handleDelete(p.id)}
-                          className="p-1.5 text-red-500 hover:bg-red-50 rounded"
-                        >
-                          <Trash2 size={15} />
-                        </button>
-                      </div>
+                {filteredProducts.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="text-center py-10 text-gray-500 text-sm">
+                      Tidak ada produk yang cocok dengan filter yang dipilih.
                     </td>
                   </tr>
-                ))}
+                ) : (
+                  filteredProducts.map((p) => (
+                    <tr key={p.id} className="hover:bg-gray-50">
+                      <td className="px-5 py-3">
+                        <div className="flex items-center gap-3">
+                          <img
+                            src={
+                              p.primary_image ??
+                              "https://placehold.co/40x40?text=?"
+                            }
+                            alt=""
+                            className="w-10 h-10 rounded-lg object-cover border border-gray-100 shrink-0"
+                          />
+                          <span className="font-medium text-sm line-clamp-2">{p.name}</span>
+                        </div>
+                      </td>
+                      <td className="px-5 py-3 text-sm text-gray-500">
+                        {p.category_name}
+                      </td>
+                      <td className="px-5 py-3 text-sm font-semibold text-gray-900">
+                        {formatCurrency(p.price)}
+                      </td>
+                      <td className="px-5 py-3 text-sm">
+                        {p.stock === 0 ? (
+                          <span className="inline-flex items-center gap-1 text-xs font-bold text-red-700 bg-red-50 border border-red-200 px-2 py-0.5 rounded-full">
+                            <AlertTriangle size={11} /> Habis
+                          </span>
+                        ) : p.stock <= 10 ? (
+                          <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">
+                            Sisa {p.stock}
+                          </span>
+                        ) : (
+                          <span className="text-gray-700 font-medium">{p.stock}</span>
+                        )}
+                      </td>
+                      <td className="px-5 py-3">
+                        <span
+                          className={`text-xs px-2.5 py-1 rounded-full font-medium ${
+                            p.is_active
+                              ? "bg-green-100 text-green-700"
+                              : "bg-gray-100 text-gray-600"
+                          }`}
+                        >
+                          {p.is_active ? "Aktif" : "Nonaktif"}
+                        </span>
+                      </td>
+                      <td className="px-5 py-3 text-right">
+                        <div className="flex items-center justify-end gap-2">
+                          <button
+                            onClick={() => openEdit(p.id)}
+                            className="p-1.5 text-blue-600 hover:bg-blue-50 rounded transition-colors"
+                            title="Edit Produk"
+                          >
+                            <Pencil size={15} />
+                          </button>
+                          <button
+                            onClick={() => handleDelete(p.id)}
+                            className="p-1.5 text-red-500 hover:bg-red-50 rounded transition-colors"
+                            title="Hapus Produk"
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { productService } from "../../services/productService";
 import { categoryService } from "../../services/categoryService";
@@ -11,7 +11,7 @@ import type {
   ProductListItem,
   ProductQueryParams,
 } from "../../types";
-import { Filter, X } from "lucide-react";
+import { Filter, X, Check } from "lucide-react";
 
 interface Filters {
   category: string;
@@ -19,6 +19,7 @@ interface Filters {
   min_price: string;
   max_price: string;
   sort: string;
+  in_stock_only: boolean;
 }
 
 const emptyFilters: Filters = {
@@ -27,7 +28,15 @@ const emptyFilters: Filters = {
   min_price: "",
   max_price: "",
   sort: "newest",
+  in_stock_only: false,
 };
+
+const PRICE_PRESETS = [
+  { label: "< Rp 50rb", min: "", max: "50000" },
+  { label: "Rp 50rb - 100rb", min: "50000", max: "100000" },
+  { label: "Rp 100rb - 250rb", min: "100000", max: "250000" },
+  { label: "> Rp 250rb", min: "250000", max: "" },
+];
 
 export default function CatalogPage() {
   const [page, setPage] = useState(1);
@@ -54,8 +63,13 @@ export default function CatalogPage() {
     queryFn: () => categoryService.list().then((r) => r.data.data),
   });
 
-  const handleFilterChange = (key: keyof Filters, value: string) => {
+  const handleFilterChange = (key: keyof Filters, value: string | boolean) => {
     setFilters((prev) => ({ ...prev, [key]: value }));
+    setPage(1);
+  };
+
+  const setPricePreset = (min: string, max: string) => {
+    setFilters((prev) => ({ ...prev, min_price: min, max_price: max }));
     setPage(1);
   };
 
@@ -64,7 +78,18 @@ export default function CatalogPage() {
     setPage(1);
   };
 
-  const hasActiveFilters = Object.values(filters).some((v) => v !== "");
+  const hasActiveFilters =
+    filters.category !== "" ||
+    filters.search !== "" ||
+    filters.min_price !== "" ||
+    filters.max_price !== "" ||
+    filters.in_stock_only;
+
+  const displayedProducts = useMemo(() => {
+    if (!data?.data) return [];
+    if (!filters.in_stock_only) return data.data;
+    return data.data.filter((p) => p.stock > 0);
+  }, [data?.data, filters.in_stock_only]);
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-8">
@@ -132,14 +157,14 @@ export default function CatalogPage() {
               </select>
             </div>
 
-            <div>
+            <div className="mb-4">
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Harga
+                Rentang Harga
               </label>
-              <div className="space-y-2">
+              <div className="space-y-2 mb-3">
                 <input
                   type="number"
-                  placeholder="Harga minimum"
+                  placeholder="Harga minimum (Rp)"
                   value={filters.min_price}
                   onChange={(e) =>
                     handleFilterChange("min_price", e.target.value)
@@ -148,7 +173,7 @@ export default function CatalogPage() {
                 />
                 <input
                   type="number"
-                  placeholder="Harga maksimum"
+                  placeholder="Harga maksimum (Rp)"
                   value={filters.max_price}
                   onChange={(e) =>
                     handleFilterChange("max_price", e.target.value)
@@ -156,6 +181,41 @@ export default function CatalogPage() {
                   className="input-field text-sm"
                 />
               </div>
+
+              {/* Price Presets */}
+              <div className="grid grid-cols-2 gap-1.5 pt-1">
+                {PRICE_PRESETS.map((preset) => {
+                  const isSelected =
+                    filters.min_price === preset.min && filters.max_price === preset.max;
+                  return (
+                    <button
+                      key={preset.label}
+                      type="button"
+                      onClick={() => setPricePreset(preset.min, preset.max)}
+                      className={`text-[11px] font-medium py-1 px-2 rounded-lg border text-center transition-colors truncate ${
+                        isSelected
+                          ? "bg-primary-50 border-primary-400 text-primary-700 font-bold"
+                          : "bg-gray-50 border-gray-200 text-gray-600 hover:bg-gray-100"
+                      }`}
+                    >
+                      {preset.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* In Stock Only Checkbox */}
+            <div className="pt-3 border-t border-gray-100">
+              <label className="flex items-center gap-2 cursor-pointer text-sm text-gray-700 font-medium select-none">
+                <input
+                  type="checkbox"
+                  checked={filters.in_stock_only}
+                  onChange={(e) => handleFilterChange("in_stock_only", e.target.checked)}
+                  className="rounded border-gray-300 text-primary-600 focus:ring-primary-500 w-4 h-4 cursor-pointer"
+                />
+                <span>Hanya Ready Stock</span>
+              </label>
             </div>
           </div>
         </aside>
@@ -166,22 +226,35 @@ export default function CatalogPage() {
             <LoadingSpinner />
           ) : (
             <>
-              <p className="text-sm text-gray-500 mb-4">
-                {data?.meta?.total ?? 0} produk ditemukan
-              </p>
-              {data?.data?.length === 0 ? (
-                <div className="text-center py-16 text-gray-500">
-                  <p className="text-lg">Tidak ada produk ditemukan</p>
+              <div className="flex items-center justify-between mb-4">
+                <p className="text-sm text-gray-500">
+                  {filters.in_stock_only
+                    ? `${displayedProducts.length} produk siap kirim (Ready Stock)`
+                    : `${data?.meta?.total ?? 0} produk ditemukan`}
+                </p>
+                {filters.in_stock_only && (
+                  <span className="text-xs bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full font-medium">
+                    Stok Tersedia
+                  </span>
+                )}
+              </div>
+
+              {displayedProducts.length === 0 ? (
+                <div className="text-center py-16 text-gray-500 card p-8">
+                  <p className="text-lg font-semibold text-gray-700">Tidak ada produk yang cocok</p>
+                  <p className="text-sm text-gray-500 mt-1">
+                    Coba sesuaikan filter atau reset pencarian Anda.
+                  </p>
                   <button
                     onClick={clearFilters}
-                    className="mt-4 text-primary-600 hover:underline"
+                    className="mt-4 px-4 py-2 bg-primary-600 text-white rounded-lg text-sm font-medium hover:bg-primary-700 transition-colors"
                   >
-                    Reset filter
+                    Reset Filter
                   </button>
                 </div>
               ) : (
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-                  {data?.data?.map((product) => (
+                  {displayedProducts.map((product) => (
                     <ProductCard key={product.id} product={product} />
                   ))}
                 </div>
