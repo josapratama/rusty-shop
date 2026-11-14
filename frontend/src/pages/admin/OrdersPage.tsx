@@ -6,7 +6,7 @@ import StatusBadge from "../../components/ui/StatusBadge";
 import LoadingSpinner from "../../components/ui/LoadingSpinner";
 import Pagination from "../../components/ui/Pagination";
 import type { Order, OrderStatus } from "../../types";
-import { Eye, X, Truck } from "lucide-react";
+import { Eye, X, Truck, Search, Download } from "lucide-react";
 import toast from "react-hot-toast";
 
 const ORDER_STATUSES: OrderStatus[] = [
@@ -32,6 +32,7 @@ const COURIER_OPTIONS = [
 export default function OrdersPage() {
   const [page, setPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState<OrderStatus | "">("");
+  const [search, setSearch] = useState("");
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [newStatus, setNewStatus] = useState<OrderStatus>("pending");
   const [courier, setCourier] = useState("");
@@ -40,16 +41,70 @@ export default function OrdersPage() {
   const queryClient = useQueryClient();
 
   const { data, isLoading } = useQuery({
-    queryKey: ["admin-orders", page, statusFilter],
+    queryKey: ["admin-orders", page, statusFilter, search],
     queryFn: () =>
       orderService
         .adminList({
           page,
-          per_page: 15,
+          per_page: 20,
           status: statusFilter || undefined,
+          search: search.trim() || undefined,
         })
         .then((r) => r.data),
   });
+
+  const exportOrdersCSV = () => {
+    const orders = data?.data;
+    if (!orders || orders.length === 0) {
+      toast.error("Tidak ada data pesanan untuk diekspor");
+      return;
+    }
+
+    const headers = [
+      "No. Pesanan",
+      "Tanggal",
+      "Nama Pelanggan",
+      "Email",
+      "Penerima",
+      "No. HP",
+      "Alamat",
+      "Kota",
+      "Kurir",
+      "No. Resi",
+      "Metode Pembayaran",
+      "Total (IDR)",
+      "Status",
+    ];
+
+    const rows = orders.map((o) => [
+      `"${o.order_number}"`,
+      `"${formatDateTime(o.created_at)}"`,
+      `"${(o.user_name || "").replace(/"/g, '""')}"`,
+      `"${(o.user_email || "").replace(/"/g, '""')}"`,
+      `"${(o.shipping_name || o.user_name || "").replace(/"/g, '""')}"`,
+      `"${(o.shipping_phone || "").replace(/"/g, '""')}"`,
+      `"${(o.shipping_address || "").replace(/"/g, '""')}"`,
+      `"${(o.shipping_city || "").replace(/"/g, '""')}"`,
+      `"${o.courier || "-"}"`,
+      `"${o.tracking_number || "-"}"`,
+      `"${o.payment_method}"`,
+      o.total,
+      `"${o.status}"`,
+    ]);
+
+    const csvContent =
+      "data:text/csv;charset=utf-8,\uFEFF" +
+      [headers.join(","), ...rows.map((e) => e.join(","))].join("\n");
+
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement("a");
+    link.setAttribute("href", encodedUri);
+    link.setAttribute("download", `pesanan-export-${Date.now()}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    toast.success("Data pesanan berhasil diekspor ke CSV!");
+  };
 
   const openOrder = async (id: string) => {
     try {
@@ -98,31 +153,73 @@ export default function OrdersPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-gray-900 mb-6">
-        Manajemen Pesanan
-      </h1>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">
+            Manajemen Pesanan
+          </h1>
+          <p className="text-xs text-gray-500 mt-0.5">
+            Kelola pesanan pelanggan, pelacakan kurir & resi, dan ekspor data pengiriman
+          </p>
+        </div>
+        <button
+          onClick={exportOrdersCSV}
+          className="flex items-center gap-1.5 px-3.5 py-2 border border-gray-300 rounded-lg text-sm text-gray-700 hover:bg-gray-50 bg-white transition-colors shadow-xs font-medium self-start sm:self-auto"
+        >
+          <Download size={15} /> Ekspor Pesanan (CSV)
+        </button>
+      </div>
 
-      {/* Status filter */}
-      <div className="flex gap-2 overflow-x-auto pb-2 mb-4">
-        {[
-          { value: "" as const, label: "Semua" },
-          ...ORDER_STATUSES.map((s) => ({ value: s, label: s })),
-        ].map((f) => (
-          <button
-            key={f.value}
-            onClick={() => {
-              setStatusFilter(f.value);
+      {/* Search & Status Filters */}
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 mb-4">
+        {/* Status filter tabs */}
+        <div className="flex gap-2 overflow-x-auto pb-1">
+          {[
+            { value: "" as const, label: "Semua" },
+            ...ORDER_STATUSES.map((s) => ({ value: s, label: s })),
+          ].map((f) => (
+            <button
+              key={f.value}
+              onClick={() => {
+                setStatusFilter(f.value);
+                setPage(1);
+              }}
+              className={`px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium whitespace-nowrap transition-colors ${
+                statusFilter === f.value
+                  ? "bg-primary-600 text-white shadow-xs"
+                  : "bg-white border border-gray-300 text-gray-600 hover:bg-gray-50"
+              }`}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Search input */}
+        <div className="relative min-w-[260px]">
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
               setPage(1);
             }}
-            className={`px-3 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition-colors ${
-              statusFilter === f.value
-                ? "bg-primary-600 text-white"
-                : "bg-white border border-gray-300 text-gray-600 hover:bg-gray-50"
-            }`}
-          >
-            {f.label}
-          </button>
-        ))}
+            placeholder="Cari no. pesanan, nama, resi..."
+            className="w-full pl-9 pr-4 py-1.5 text-xs sm:text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 bg-white"
+          />
+          <Search size={15} className="absolute left-3 top-2.5 text-gray-400" />
+          {search && (
+            <button
+              onClick={() => {
+                setSearch("");
+                setPage(1);
+              }}
+              className="absolute right-3 top-2 text-xs text-gray-400 hover:text-gray-600"
+            >
+              ✕
+            </button>
+          )}
+        </div>
       </div>
 
       {isLoading ? (

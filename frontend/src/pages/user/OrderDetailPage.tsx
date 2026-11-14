@@ -8,8 +8,47 @@ import { formatCurrency, formatDateTime } from "../../utils/format";
 import StatusBadge from "../../components/ui/StatusBadge";
 import LoadingSpinner from "../../components/ui/LoadingSpinner";
 import type { Order, OrderItem } from "../../types";
-import { ChevronLeft, Upload, Printer, Copy, Check, Star, Truck, X } from "lucide-react";
+import {
+  ChevronLeft,
+  Upload,
+  Printer,
+  Copy,
+  Check,
+  Star,
+  Truck,
+  X,
+  Clock,
+  CreditCard,
+  PackageCheck,
+  CheckCircle2,
+  XCircle,
+} from "lucide-react";
 import toast from "react-hot-toast";
+
+const ORDER_STEPS = [
+  { key: "pending", label: "Menunggu", desc: "Menunggu Bayar", icon: Clock },
+  { key: "paid", label: "Terbayar", desc: "Diverifikasi", icon: CreditCard },
+  { key: "processing", label: "Diproses", desc: "Dikemas", icon: PackageCheck },
+  { key: "shipped", label: "Dikirim", desc: "Dalam Kurir", icon: Truck },
+  { key: "completed", label: "Selesai", desc: "Diterima", icon: CheckCircle2 },
+];
+
+function getStepIndex(status: string): number {
+  switch (status) {
+    case "pending":
+      return 0;
+    case "paid":
+      return 1;
+    case "processing":
+      return 2;
+    case "shipped":
+      return 3;
+    case "completed":
+      return 4;
+    default:
+      return -1;
+  }
+}
 
 export default function OrderDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -174,6 +213,78 @@ export default function OrderDetailPage() {
           )}
         </div>
       </div>
+
+      {/* Visual Order Status Stepper - hidden on print */}
+      {order.status === "cancelled" ? (
+        <div className="print:hidden card p-4 bg-red-50/80 border border-red-200 mb-6 flex items-center gap-3">
+          <div className="w-10 h-10 rounded-full bg-red-100 flex items-center justify-center text-red-600 shrink-0">
+            <XCircle size={22} />
+          </div>
+          <div>
+            <h4 className="font-semibold text-red-900 text-sm">Pesanan Telah Dibatalkan</h4>
+            <p className="text-red-700 text-xs mt-0.5">
+              Pesanan ini telah dibatalkan. Stok barang yang dipesan telah dikembalikan ke katalog toko.
+            </p>
+          </div>
+        </div>
+      ) : (
+        <div className="print:hidden card p-5 mb-6 bg-white border border-gray-200 shadow-xs">
+          <div className="relative flex items-center justify-between">
+            {/* Background Connector line */}
+            <div className="absolute top-5 left-6 right-6 h-1 bg-gray-200 -z-0" />
+            {/* Active Connector line */}
+            <div
+              className="absolute top-5 left-6 h-1 bg-primary-600 transition-all duration-500 -z-0"
+              style={{
+                width: `${Math.max(
+                  0,
+                  Math.min(
+                    100,
+                    (getStepIndex(order.status) / (ORDER_STEPS.length - 1)) * 100
+                  )
+                )}%`,
+              }}
+            />
+
+            {ORDER_STEPS.map((step, idx) => {
+              const currentIdx = getStepIndex(order.status);
+              const isPast = idx < currentIdx;
+              const isCurrent = idx === currentIdx;
+              const Icon = step.icon;
+
+              return (
+                <div key={step.key} className="flex flex-col items-center relative z-10">
+                  <div
+                    className={`w-10 h-10 rounded-full flex items-center justify-center font-semibold text-sm transition-all shadow-xs ${
+                      isPast
+                        ? "bg-primary-600 text-white"
+                        : isCurrent
+                        ? "bg-primary-600 text-white ring-4 ring-primary-100 scale-110"
+                        : "bg-white border-2 border-gray-300 text-gray-400"
+                    }`}
+                  >
+                    {isPast ? <Check size={18} strokeWidth={2.5} /> : <Icon size={18} />}
+                  </div>
+                  <span
+                    className={`text-xs mt-2 font-medium text-center ${
+                      isCurrent
+                        ? "text-primary-700 font-bold"
+                        : isPast
+                        ? "text-gray-800 font-semibold"
+                        : "text-gray-400"
+                    }`}
+                  >
+                    {step.label}
+                  </span>
+                  <span className="hidden sm:block text-[10px] text-gray-400 text-center max-w-[80px] truncate">
+                    {step.desc}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       <div className="space-y-4">
         {/* Shipping Tracking Card */}

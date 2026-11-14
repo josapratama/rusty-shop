@@ -9,3 +9,4 @@ VALUES
     ('whatsapp_number', '6281234567890'),
     ('bank_accounts', '[{"bank":"BCA","account_number":"1234567890","holder_name":"Rusty Shop"},{"bank":"Mandiri","account_number":"9876543210","holder_name":"Rusty Shop"}]')
 ON CONFLICT (key) DO NOTHING;
+

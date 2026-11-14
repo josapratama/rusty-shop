@@ -13,7 +13,9 @@ import {
   X,
 } from "lucide-react";
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useAuthStore } from "../store/authStore";
+import { configService } from "../services/configService";
 import toast from "react-hot-toast";
 
 interface NavItem {
@@ -39,6 +41,11 @@ export default function AdminLayout() {
   const { user, logout } = useAuthStore();
   const navigate = useNavigate();
 
+  const { data: config } = useQuery({
+    queryKey: ["config"],
+    queryFn: () => configService.get().then((r) => r.data.data),
+  });
+
   const handleLogout = () => {
     logout();
     toast.success("Logged out");
@@ -56,7 +63,10 @@ export default function AdminLayout() {
         `}
       >
         <div className="flex items-center justify-between p-4 border-b border-gray-700">
-          <span className="text-xl font-bold">Admin Panel</span>
+          <div>
+            <span className="text-lg font-bold block">{config?.shop_name || "Rusty Shop"}</span>
+            <span className="text-xs text-gray-400 font-medium">Admin Workspace</span>
+          </div>
           <button onClick={() => setSidebarOpen(false)} className="lg:hidden">
             <X size={20} />
           </button>

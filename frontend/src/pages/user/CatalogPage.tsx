@@ -79,6 +79,8 @@ export default function CatalogPage() {
               className="input-field text-sm py-1.5 px-3 bg-white"
             >
               <option value="newest">Terbaru</option>
+              <option value="best_seller">Paling Banyak Terjual</option>
+              <option value="rating_desc">Rating Tertinggi</option>
               <option value="price_asc">Harga: Rendah ke Tinggi</option>
               <option value="price_desc">Harga: Tinggi ke Rendah</option>
               <option value="name_asc">Nama (A - Z)</option>

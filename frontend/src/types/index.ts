@@ -290,6 +290,10 @@ export interface OrderListItem {
   total: number;
   user_name?: string;
   user_email?: string;
+  shipping_name?: string;
+  shipping_phone?: string;
+  shipping_address?: string;
+  shipping_city?: string;
   created_at: string;
 }
 
@@ -400,6 +404,7 @@ export interface OrderQueryParams {
   page?: number;
   per_page?: number;
   status?: OrderStatus;
+  search?: string;
 }
 
 // ============================================================
@@ -429,6 +434,14 @@ export interface ApiResponse<T> {
 // Admin
 // ============================================================
 
+export interface LowStockProduct {
+  id: string;
+  name: string;
+  slug: string;
+  stock: number;
+  price: number;
+}
+
 export interface DashboardStats {
   total_users: number;
   total_products: number;
@@ -436,6 +449,8 @@ export interface DashboardStats {
   total_revenue: number;
   pending_orders: number;
   recent_orders: OrderListItem[];
+  low_stock_count?: number;
+  low_stock_products?: LowStockProduct[];
 }
 
 export interface MonthlySale {

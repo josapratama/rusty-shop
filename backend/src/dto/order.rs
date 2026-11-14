@@ -24,4 +24,5 @@ pub struct OrderQueryParams {
     pub page: Option<i64>,
     pub per_page: Option<i64>,
     pub status: Option<OrderStatus>,
+    pub search: Option<String>,
 }

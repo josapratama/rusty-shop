@@ -19,3 +19,4 @@ export const configService = {
   adminUpdate: (configs: Record<string, string>) =>
     api.put<{ message: string }>("/admin/config", { configs }),
 };
+

@@ -113,6 +113,10 @@ struct AdminOrderListRow {
     created_at: DateTime<Utc>,
     user_name: String,
     user_email: String,
+    shipping_name: String,
+    shipping_phone: String,
+    shipping_address: String,
+    shipping_city: String,
 }
 
 #[derive(sqlx::FromRow)]
@@ -623,27 +627,35 @@ pub async fn admin_list_orders(
     let page = params.page.unwrap_or(1).max(1);
     let per_page = params.per_page.unwrap_or(20).min(100);
     let offset = (page - 1) * per_page;
+    let search = params.search.as_deref().map(|s| format!("%{s}%"));
 
     let orders = sqlx::query_as::<_, AdminOrderListRow>(
         "SELECT o.id, o.order_number, o.status, o.payment_method, o.total,
                 o.courier, o.tracking_number, o.created_at,
-                u.name AS user_name, u.email AS user_email
+                u.name AS user_name, u.email AS user_email,
+                o.shipping_name, o.shipping_phone, o.shipping_address, o.shipping_city
          FROM orders o
          JOIN users u ON u.id = o.user_id
          WHERE ($1::order_status IS NULL OR o.status = $1)
+           AND ($2::text IS NULL OR o.order_number ILIKE $2 OR u.name ILIKE $2 OR u.email ILIKE $2 OR o.shipping_name ILIKE $2 OR o.tracking_number ILIKE $2)
          ORDER BY o.created_at DESC
-         LIMIT $2 OFFSET $3",
+         LIMIT $3 OFFSET $4",
     )
     .bind(params.status.as_ref() as Option<&OrderStatus>)
+    .bind(&search)
     .bind(per_page)
     .bind(offset)
     .fetch_all(&state.pool)
     .await?;
 
     let total = sqlx::query_scalar::<_, i64>(
-        "SELECT COUNT(*) FROM orders WHERE ($1::order_status IS NULL OR status = $1)",
+        "SELECT COUNT(*) FROM orders o
+         JOIN users u ON u.id = o.user_id
+         WHERE ($1::order_status IS NULL OR o.status = $1)
+           AND ($2::text IS NULL OR o.order_number ILIKE $2 OR u.name ILIKE $2 OR u.email ILIKE $2 OR o.shipping_name ILIKE $2 OR o.tracking_number ILIKE $2)",
     )
     .bind(params.status.as_ref() as Option<&OrderStatus>)
+    .bind(&search)
     .fetch_one(&state.pool)
     .await?;
 
@@ -661,6 +673,10 @@ pub async fn admin_list_orders(
                 "created_at": o.created_at,
                 "user_name": o.user_name,
                 "user_email": o.user_email,
+                "shipping_name": o.shipping_name,
+                "shipping_phone": o.shipping_phone,
+                "shipping_address": o.shipping_address,
+                "shipping_city": o.shipping_city,
             })
         })
         .collect();

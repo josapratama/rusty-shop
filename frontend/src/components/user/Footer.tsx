@@ -1,13 +1,22 @@
 import { Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { configService } from "../../services/configService";
 
 export default function Footer() {
+  const { data: config } = useQuery({
+    queryKey: ["config"],
+    queryFn: () => configService.get().then((r) => r.data.data),
+  });
+
+  const shopName = config?.shop_name || "Online Shop";
+
   return (
     <footer className="bg-gray-900 text-gray-300 mt-16">
       <div className="max-w-7xl mx-auto px-4 py-12">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
           <div>
             <h3 className="text-white font-bold text-lg mb-3">
-              🛍️ Online Shop
+              🛍️ {shopName}
             </h3>
             <p className="text-sm text-gray-400">
               Toko online terpercaya dengan produk berkualitas dan harga
@@ -117,7 +126,7 @@ export default function Footer() {
         </div>
 
         <div className="border-t border-gray-800 mt-8 pt-6 text-center text-sm text-gray-500">
-          © {new Date().getFullYear()} Online Shop. All rights reserved.
+          © {new Date().getFullYear()} {shopName}. All rights reserved.
         </div>
       </div>
     </footer>

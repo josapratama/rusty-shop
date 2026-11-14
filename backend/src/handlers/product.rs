@@ -145,9 +145,11 @@ pub async fn list_products(
              AND ($3::numeric IS NULL OR p.price >= $3)
              AND ($4::numeric IS NULL OR p.price <= $4)
            ORDER BY
-             CASE WHEN $7 = 'price_asc'  THEN p.price::text END ASC,
-             CASE WHEN $7 = 'price_desc' THEN p.price::text END DESC,
+             CASE WHEN $7 = 'price_asc'  THEN p.price END ASC,
+             CASE WHEN $7 = 'price_desc' THEN p.price END DESC,
              CASE WHEN $7 = 'name_asc'   THEN p.name END ASC,
+             CASE WHEN $7 = 'rating_desc' THEN (SELECT AVG(rating) FROM reviews WHERE product_id = p.id) END DESC NULLS LAST,
+             CASE WHEN $7 = 'best_seller' THEN (SELECT COALESCE(SUM(quantity), 0) FROM order_items oi JOIN orders o ON o.id = oi.order_id WHERE oi.product_id = p.id AND o.status NOT IN ('cancelled', 'pending')) END DESC,
              p.created_at DESC
            LIMIT $5 OFFSET $6"#,
     )

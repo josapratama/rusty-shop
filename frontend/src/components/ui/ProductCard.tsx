@@ -103,6 +103,26 @@ export default function ProductCard({ product, isWishlisted = false, onWishlistT
           </span>
         )}
 
+        {/* Low Stock Badge */}
+        {product.stock > 0 && product.stock <= 5 && (
+          <span
+            className={`absolute ${
+              hasDiscount ? "top-8" : "top-2"
+            } left-2 bg-amber-500 text-white font-bold text-[10px] px-2 py-0.5 rounded-full shadow`}
+          >
+            Sisa {product.stock}!
+          </span>
+        )}
+
+        {/* Out of Stock Overlay */}
+        {product.stock === 0 && (
+          <div className="absolute inset-0 bg-black/50 backdrop-blur-[1px] flex items-center justify-center">
+            <span className="bg-red-600/90 text-white font-bold text-xs px-3 py-1 rounded-full uppercase tracking-wider shadow">
+              Stok Habis
+            </span>
+          </div>
+        )}
+
         {/* Wishlist Button */}
         <button
           onClick={handleToggleWishlist}
@@ -147,17 +167,26 @@ export default function ProductCard({ product, isWishlisted = false, onWishlistT
             </span>
             <button
               onClick={handleAddToCart}
-              className="p-1.5 bg-primary-50 text-primary-600 rounded-lg hover:bg-primary-100 transition-colors"
-              title="Tambah ke keranjang"
+              disabled={product.stock === 0}
+              className={`p-1.5 rounded-lg transition-colors ${
+                product.stock === 0
+                  ? "bg-gray-100 text-gray-400 cursor-not-allowed opacity-50"
+                  : "bg-primary-50 text-primary-600 hover:bg-primary-100 cursor-pointer"
+              }`}
+              title={product.stock === 0 ? "Stok Habis" : "Tambah ke keranjang"}
             >
               <ShoppingCart size={16} />
             </button>
           </div>
-          {product.stock === 0 && (
+          {product.stock === 0 ? (
             <span className="text-xs text-red-500 mt-1 block font-medium">
               Stok habis
             </span>
-          )}
+          ) : product.stock <= 5 ? (
+            <span className="text-xs text-amber-600 mt-1 block font-medium">
+              Sisa {product.stock} unit lagi!
+            </span>
+          ) : null}
         </div>
       </div>
     </Link>

@@ -65,6 +65,15 @@ struct OrderStatusSummaryRow {
     count: Option<i64>,
 }
 
+#[derive(sqlx::FromRow, Serialize)]
+struct LowStockProductRow {
+    id: Uuid,
+    name: String,
+    slug: String,
+    stock: i32,
+    price: Decimal,
+}
+
 // ── Handlers ──────────────────────────────────────────────────────────────────
 
 pub async fn dashboard_stats(
@@ -110,6 +119,22 @@ pub async fn dashboard_stats(
     .fetch_all(&state.pool)
     .await?;
 
+    let low_stock_products = sqlx::query_as::<_, LowStockProductRow>(
+        "SELECT id, name, slug, stock, price
+         FROM products
+         WHERE is_active = TRUE AND stock <= 5
+         ORDER BY stock ASC
+         LIMIT 10",
+    )
+    .fetch_all(&state.pool)
+    .await?;
+
+    let low_stock_count = sqlx::query_scalar::<_, i64>(
+        "SELECT COUNT(*) FROM products WHERE is_active = TRUE AND stock <= 5",
+    )
+    .fetch_one(&state.pool)
+    .await?;
+
     Ok(response::success(serde_json::json!({
         "total_users": total_users,
         "total_products": total_products,
@@ -117,6 +142,8 @@ pub async fn dashboard_stats(
         "total_revenue": total_revenue,
         "pending_orders": pending_orders,
         "recent_orders": recent_orders,
+        "low_stock_count": low_stock_count,
+        "low_stock_products": low_stock_products,
     })))
 }
 
