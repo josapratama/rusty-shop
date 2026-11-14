@@ -8,6 +8,8 @@ import type {
 } from "../types";
 
 export const couponService = {
+  listActive: () => api.get<ApiResponse<Coupon[]>>("/coupons"),
+
   validate: (code: string, subtotal: number) =>
     api.post<ApiResponse<CouponValidationResponse>>("/coupons/validate", {
       code,

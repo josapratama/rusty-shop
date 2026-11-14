@@ -93,6 +93,22 @@ pub async fn validate_coupon(
     }))
 }
 
+pub async fn list_active_coupons(
+    State(state): State<AppState>,
+) -> AppResult<impl axum::response::IntoResponse> {
+    let coupons = sqlx::query_as::<_, Coupon>(
+        "SELECT * FROM coupons
+         WHERE is_active = TRUE
+           AND (expires_at IS NULL OR expires_at > NOW())
+           AND (usage_limit IS NULL OR used_count < usage_limit)
+         ORDER BY discount_value DESC",
+    )
+    .fetch_all(&state.pool)
+    .await?;
+
+    Ok(response::success(coupons))
+}
+
 pub async fn admin_list_coupons(
     State(state): State<AppState>,
 ) -> AppResult<impl axum::response::IntoResponse> {

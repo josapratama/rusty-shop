@@ -11,11 +11,12 @@ import LoadingSpinner from "../../components/ui/LoadingSpinner";
 import type {
   Address,
   Cart,
+  Coupon,
   CouponValidationResponse,
   CreateAddressRequest,
   PaymentMethod,
 } from "../../types";
-import { Plus, MapPin, CreditCard, Tag, Check, X } from "lucide-react";
+import { Plus, MapPin, CreditCard, Tag, Check, X, Ticket } from "lucide-react";
 import toast from "react-hot-toast";
 
 interface PaymentOption {
@@ -70,6 +71,7 @@ export default function CheckoutPage() {
   const [couponCode, setCouponCode] = useState("");
   const [appliedCoupon, setAppliedCoupon] = useState<CouponValidationResponse | null>(null);
   const [validatingCoupon, setValidatingCoupon] = useState(false);
+  const [showCouponsModal, setShowCouponsModal] = useState(false);
 
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -77,6 +79,11 @@ export default function CheckoutPage() {
   const { data: cart, isLoading: loadingCart } = useQuery<Cart>({
     queryKey: ["cart"],
     queryFn: () => cartService.get().then((r) => r.data.data),
+  });
+
+  const { data: availableCoupons } = useQuery<Coupon[]>({
+    queryKey: ["active-coupons"],
+    queryFn: () => couponService.listActive().then((r) => r.data.data),
   });
 
   const {
@@ -145,6 +152,26 @@ export default function CheckoutPage() {
     setAppliedCoupon(null);
     setCouponCode("");
     toast.success("Kupon dibatalkan");
+  };
+
+  const applySelectedCoupon = async (code: string) => {
+    setShowCouponsModal(false);
+    setCouponCode(code);
+    const subtotal = cart?.total ?? 0;
+    setValidatingCoupon(true);
+    try {
+      const res = await couponService.validate(code, subtotal);
+      setAppliedCoupon(res.data.data);
+      toast.success(`Kupon ${res.data.data.code} berhasil digunakan!`);
+    } catch (err: unknown) {
+      const msg =
+        (err as { response?: { data?: { message?: string } } })?.response?.data
+          ?.message ?? "Kupon tidak valid atau syarat belanja belum terpenuhi";
+      toast.error(msg);
+      setAppliedCoupon(null);
+    } finally {
+      setValidatingCoupon(false);
+    }
   };
 
   const handleCheckout = async () => {
@@ -507,9 +534,19 @@ export default function CheckoutPage() {
                 </button>
               </form>
             )}
-            <p className="text-xs text-gray-400 mt-2">
-              Coba kode: <strong>DISKON10</strong> atau <strong>HEMAT20RB</strong>
-            </p>
+
+            {/* View Available Coupons Button */}
+            <div className="mt-3 pt-3 border-t border-gray-100 flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => setShowCouponsModal(true)}
+                className="text-xs text-primary-600 hover:text-primary-700 font-semibold hover:underline flex items-center gap-1.5"
+              >
+                <Ticket size={14} />
+                Lihat Daftar Kupon Promo ({availableCoupons?.length ?? 0})
+              </button>
+              <span className="text-[11px] text-gray-400">Pilih 1 kupon</span>
+            </div>
           </div>
 
           {/* Order Summary */}
@@ -567,6 +604,91 @@ export default function CheckoutPage() {
           </div>
         </div>
       </div>
+
+      {/* Available Coupons Modal */}
+      {showCouponsModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
+          <div className="bg-white rounded-2xl w-full max-w-lg p-6 relative shadow-2xl border border-gray-100 max-h-[85vh] flex flex-col">
+            <div className="flex items-center justify-between pb-3 border-b border-gray-100">
+              <div className="flex items-center gap-2">
+                <Ticket size={20} className="text-primary-600" />
+                <h3 className="font-bold text-lg text-gray-900">Kupon Promo Toko</h3>
+              </div>
+              <button
+                onClick={() => setShowCouponsModal(false)}
+                className="text-gray-400 hover:text-gray-600 p-1 rounded-full hover:bg-gray-100 transition-colors"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <div className="py-4 overflow-y-auto space-y-3 flex-1 pr-1">
+              {!availableCoupons || availableCoupons.length === 0 ? (
+                <div className="text-center py-8 text-gray-500 text-sm">
+                  Saat ini belum ada kupon promo aktif. Cek kembali nanti!
+                </div>
+              ) : (
+                availableCoupons.map((c) => {
+                  const isCurrentApplied = appliedCoupon?.code === c.code;
+                  return (
+                    <div
+                      key={c.id}
+                      className={`p-4 rounded-xl border transition-all ${
+                        isCurrentApplied
+                          ? "bg-green-50/70 border-green-300 ring-1 ring-green-200"
+                          : "bg-white border-gray-200 hover:border-primary-300 hover:shadow-xs"
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2">
+                            <span className="font-mono font-black text-sm bg-primary-100 text-primary-800 px-2 py-0.5 rounded border border-primary-200">
+                              {c.code}
+                            </span>
+                            <span className="text-xs font-bold text-green-700">
+                              {c.discount_type === "percentage"
+                                ? `Diskon ${c.discount_value}%`
+                                : `Potongan ${formatCurrency(c.discount_value)}`}
+                            </span>
+                          </div>
+                          {c.description && (
+                            <p className="text-xs text-gray-600 mt-1.5 leading-relaxed">
+                              {c.description}
+                            </p>
+                          )}
+                          <div className="flex items-center gap-3 text-[11px] text-gray-400 mt-2">
+                            <span>
+                              Min. belanja: {formatCurrency(c.min_purchase)}
+                            </span>
+                            {c.max_discount && (
+                              <span>
+                                Maks potongan: {formatCurrency(c.max_discount)}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => applySelectedCoupon(c.code)}
+                          disabled={isCurrentApplied}
+                          className={`px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0 transition-colors ${
+                            isCurrentApplied
+                              ? "bg-green-600 text-white cursor-default"
+                              : "bg-primary-600 hover:bg-primary-700 text-white shadow-xs"
+                          }`}
+                        >
+                          {isCurrentApplied ? "Dipakai" : "Gunakan"}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

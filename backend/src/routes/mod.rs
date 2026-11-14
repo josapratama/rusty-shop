@@ -79,7 +79,8 @@ fn public_routes() -> Router<AppState> {
         .route("/categories/:slug", get(category::get_category))
         // Store Config (public)
         .route("/config", get(config::get_shop_config))
-        // Coupons (validation)
+        // Coupons (public list & validation)
+        .route("/coupons", get(coupon::list_active_coupons))
         .route("/coupons/validate", post(coupon::validate_coupon))
 }
 
