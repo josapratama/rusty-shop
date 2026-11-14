@@ -1,7 +1,8 @@
 import { useState, useRef } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { orderService } from "../../services/orderService";
+import { cartService } from "../../services/cartService";
 import { reviewService } from "../../services/reviewService";
 import { configService, type BankAccount } from "../../services/configService";
 import { formatCurrency, formatDateTime } from "../../utils/format";
@@ -22,6 +23,7 @@ import {
   PackageCheck,
   CheckCircle2,
   XCircle,
+  RotateCcw,
 } from "lucide-react";
 import toast from "react-hot-toast";
 
@@ -52,9 +54,11 @@ function getStepIndex(status: string): number {
 
 export default function OrderDetailPage() {
   const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [cancelling, setCancelling] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [reordering, setReordering] = useState(false);
   const [copiedResi, setCopiedResi] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -101,6 +105,36 @@ export default function OrderDetailPage() {
       toast.error(msg);
     } finally {
       setCancelling(false);
+    }
+  };
+
+  const handleReorder = async () => {
+    if (!order || !order.items || order.items.length === 0) return;
+    setReordering(true);
+    let successCount = 0;
+    try {
+      for (const item of order.items) {
+        try {
+          await cartService.addItem({
+            product_id: item.product_id,
+            quantity: item.quantity,
+          });
+          successCount++;
+        } catch {
+          // If specific item fails (e.g. deleted or out of stock), continue with others
+        }
+      }
+      if (successCount > 0) {
+        void queryClient.invalidateQueries({ queryKey: ["cart"] });
+        toast.success(`${successCount} produk berhasil ditambahkan ke keranjang!`);
+        navigate("/cart");
+      } else {
+        toast.error("Gagal menambahkan produk ke keranjang. Produk mungkin sedang habis.");
+      }
+    } catch {
+      toast.error("Terjadi kesalahan saat memproses Beli Lagi.");
+    } finally {
+      setReordering(false);
     }
   };
 
@@ -179,12 +213,24 @@ export default function OrderDetailPage() {
         >
           <ChevronLeft size={16} /> Kembali ke Riwayat Pesanan
         </Link>
-        <button
-          onClick={handlePrintInvoice}
-          className="flex items-center gap-1.5 px-3 py-1.5 border border-gray-300 rounded-lg text-sm text-gray-700 hover:bg-gray-50 transition-colors"
-        >
-          <Printer size={15} /> Cetak Invoice
-        </button>
+        <div className="flex items-center gap-2">
+          {order.status !== "pending" && (
+            <button
+              onClick={handleReorder}
+              disabled={reordering}
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-primary-600 text-white rounded-lg text-sm font-medium hover:bg-primary-700 transition-colors shadow-sm disabled:opacity-50"
+            >
+              <RotateCcw size={14} className={reordering ? "animate-spin" : ""} />
+              {reordering ? "Menambahkan..." : "Beli Lagi"}
+            </button>
+          )}
+          <button
+            onClick={handlePrintInvoice}
+            className="flex items-center gap-1.5 px-3 py-1.5 border border-gray-300 rounded-lg text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+          >
+            <Printer size={15} /> Cetak Invoice
+          </button>
+        </div>
       </div>
 
       {/* Header */}
@@ -346,15 +392,37 @@ export default function OrderDetailPage() {
                   <span className="font-semibold text-sm text-gray-900 block">
                     {formatCurrency(item.subtotal)}
                   </span>
-                  {/* Write review button if order is completed */}
-                  {order.status === "completed" && (
-                    <button
-                      onClick={() => setReviewingItem(item)}
-                      className="print:hidden mt-1 text-xs text-primary-600 hover:underline flex items-center gap-1 font-medium ml-auto"
-                    >
-                      <Star size={12} fill="currentColor" /> Beri Ulasan
-                    </button>
-                  )}
+                  {/* Item Actions */}
+                  <div className="flex items-center justify-end gap-3 mt-1 print:hidden">
+                    {order.status !== "pending" && (
+                      <button
+                        onClick={async () => {
+                          try {
+                            await cartService.addItem({
+                              product_id: item.product_id,
+                              quantity: 1,
+                            });
+                            void queryClient.invalidateQueries({ queryKey: ["cart"] });
+                            toast.success(`1x ${item.product_name} ditambahkan ke keranjang`);
+                          } catch {
+                            toast.error("Gagal menambahkan ke keranjang");
+                          }
+                        }}
+                        className="text-xs text-gray-500 hover:text-primary-600 flex items-center gap-1 font-medium transition-colors"
+                        title="Beli lagi produk ini"
+                      >
+                        <RotateCcw size={11} /> Beli Lagi
+                      </button>
+                    )}
+                    {order.status === "completed" && (
+                      <button
+                        onClick={() => setReviewingItem(item)}
+                        className="text-xs text-primary-600 hover:underline flex items-center gap-1 font-medium"
+                      >
+                        <Star size={12} fill="currentColor" /> Beri Ulasan
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
             ))}
