@@ -87,7 +87,7 @@ export default function OrderDetailPage() {
     try {
       const parsed = JSON.parse(config.bank_accounts);
       if (Array.isArray(parsed) && parsed.length > 0) bankAccounts = parsed;
-    } catch {}
+    } catch { }
   }
 
   const handleCancel = async () => {
@@ -301,24 +301,22 @@ export default function OrderDetailPage() {
               return (
                 <div key={step.key} className="flex flex-col items-center relative z-10">
                   <div
-                    className={`w-10 h-10 rounded-full flex items-center justify-center font-semibold text-sm transition-all shadow-xs ${
-                      isPast
-                        ? "bg-primary-600 text-white"
-                        : isCurrent
+                    className={`w-10 h-10 rounded-full flex items-center justify-center font-semibold text-sm transition-all shadow-xs ${isPast
+                      ? "bg-primary-600 text-white"
+                      : isCurrent
                         ? "bg-primary-600 text-white ring-4 ring-primary-100 scale-110"
                         : "bg-white border-2 border-gray-300 text-gray-400"
-                    }`}
+                      }`}
                   >
                     {isPast ? <Check size={18} strokeWidth={2.5} /> : <Icon size={18} />}
                   </div>
                   <span
-                    className={`text-xs mt-2 font-medium text-center ${
-                      isCurrent
-                        ? "text-primary-700 font-bold"
-                        : isPast
+                    className={`text-xs mt-2 font-medium text-center ${isCurrent
+                      ? "text-primary-700 font-bold"
+                      : isPast
                         ? "text-gray-800 font-semibold"
                         : "text-gray-400"
-                    }`}
+                      }`}
                   >
                     {step.label}
                   </span>
@@ -364,6 +362,82 @@ export default function OrderDetailPage() {
                   </div>
                 </div>
               )}
+            </div>
+
+            {/* Courier Journey Timeline */}
+            <div className="mt-5 pt-4 border-t border-blue-200/80">
+              <h4 className="text-xs font-bold text-blue-900 uppercase tracking-wider mb-3 flex items-center gap-1.5">
+                <Clock size={14} /> Riwayat Perjalanan Paket
+              </h4>
+              <div className="space-y-4 relative before:absolute before:left-3 before:top-2 before:bottom-2 before:w-0.5 before:bg-blue-200">
+                {/* Step 1: Dispatched */}
+                <div className="flex items-start gap-3 relative">
+                  <div className="w-6 h-6 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs font-bold shrink-0 z-10 shadow-xs">
+                    ✓
+                  </div>
+                  <div>
+                    <p className="text-xs font-bold text-gray-900">
+                      Paket telah diserahkan ke jasa ekspedisi ({order.courier ?? "Kurir"})
+                    </p>
+                    <p className="text-[11px] text-gray-500 mt-0.5">
+                      Nomor resi diterbitkan dan paket diberangkatkan dari gudang toko
+                    </p>
+                  </div>
+                </div>
+
+                {/* Step 2: Transit */}
+                <div className="flex items-start gap-3 relative">
+                  <div className="w-6 h-6 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs font-bold shrink-0 z-10 shadow-xs">
+                    ✓
+                  </div>
+                  <div>
+                    <p className="text-xs font-bold text-gray-900">
+                      Paket diproses di pusat sortir transit
+                    </p>
+                    <p className="text-[11px] text-gray-500 mt-0.5">
+                      Paket sedang dalam perjalanan menuju kota tujuan ({order.shipping_city})
+                    </p>
+                  </div>
+                </div>
+
+                {/* Step 3: Out for delivery */}
+                <div className="flex items-start gap-3 relative">
+                  <div
+                    className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0 z-10 shadow-xs ${
+                      order.status === "completed"
+                        ? "bg-blue-600 text-white"
+                        : "bg-blue-100 text-blue-700 ring-2 ring-blue-400 animate-pulse"
+                    }`}
+                  >
+                    {order.status === "completed" ? "✓" : "🚚"}
+                  </div>
+                  <div>
+                    <p className="text-xs font-bold text-gray-900">
+                      Paket sedang diantar oleh kurir ke alamat penerima
+                    </p>
+                    <p className="text-[11px] text-gray-500 mt-0.5">
+                      Tujuan: {order.shipping_address}, {order.shipping_city}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Step 4: Delivered */}
+                {order.status === "completed" && (
+                  <div className="flex items-start gap-3 relative">
+                    <div className="w-6 h-6 rounded-full bg-green-600 text-white flex items-center justify-center text-xs font-bold shrink-0 z-10 shadow-xs">
+                      ✓
+                    </div>
+                    <div>
+                      <p className="text-xs font-bold text-green-900">
+                        Paket telah berhasil diterima
+                      </p>
+                      <p className="text-[11px] text-green-700 mt-0.5">
+                        Diterima oleh {order.shipping_name}. Transaksi selesai.
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         )}

@@ -4,8 +4,17 @@ import { adminService } from "../../services/adminService";
 import { formatCurrency, formatDateTime } from "../../utils/format";
 import StatusBadge from "../../components/ui/StatusBadge";
 import LoadingSpinner from "../../components/ui/LoadingSpinner";
-import type { DashboardStats } from "../../types";
-import { Users, Package, ShoppingBag, TrendingUp, Clock, AlertTriangle, ArrowRight } from "lucide-react";
+import type { DashboardStats, SalesReport } from "../../types";
+import {
+  Users,
+  Package,
+  ShoppingBag,
+  TrendingUp,
+  Clock,
+  AlertTriangle,
+  ArrowRight,
+  BarChart3,
+} from "lucide-react";
 
 interface StatCard {
   label: string;
@@ -18,6 +27,11 @@ export default function DashboardPage() {
   const { data: stats, isLoading } = useQuery<DashboardStats>({
     queryKey: ["admin-dashboard"],
     queryFn: () => adminService.getDashboard().then((r) => r.data.data),
+  });
+
+  const { data: reports } = useQuery<SalesReport>({
+    queryKey: ["admin-reports"],
+    queryFn: () => adminService.getReports().then((r) => r.data.data),
   });
 
   if (isLoading) return <LoadingSpinner />;
@@ -170,6 +184,60 @@ export default function DashboardPage() {
                 ))}
               </tbody>
             </table>
+          </div>
+        </div>
+      )}
+
+      {/* Monthly Sales Trend Mini-Chart */}
+      {reports?.monthly_sales && reports.monthly_sales.length > 0 && (
+        <div className="card p-6 mb-8">
+          <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center gap-2">
+              <BarChart3 size={20} className="text-primary-600" />
+              <h2 className="font-bold text-gray-900 text-base">Tren Penjualan Bulanan</h2>
+            </div>
+            <Link
+              to="/admin/reports"
+              className="text-xs font-semibold text-primary-600 hover:underline flex items-center gap-1"
+            >
+              Lihat Laporan Lengkap <ArrowRight size={13} />
+            </Link>
+          </div>
+
+          <div className="h-44 flex items-end gap-3 pt-6 pb-2 px-2 border-b border-gray-100">
+            {reports.monthly_sales.map((m, idx) => {
+              const maxRev = Math.max(
+                ...reports.monthly_sales.map((x) => Number(x.revenue ?? 0)),
+                1
+              );
+              const heightPercent = Math.max(
+                12,
+                Math.round((Number(m.revenue ?? 0) / maxRev) * 100)
+              );
+              const monthLabel = m.month
+                ? new Date(m.month).toLocaleDateString("id-ID", { month: "short" })
+                : `Bulan ${idx + 1}`;
+
+              return (
+                <div
+                  key={idx}
+                  className="flex-1 flex flex-col items-center gap-2 h-full justify-end group relative"
+                >
+                  {/* Tooltip on Hover */}
+                  <div className="absolute -top-10 opacity-0 group-hover:opacity-100 transition-opacity bg-gray-900 text-white text-[10px] py-1 px-2 rounded pointer-events-none whitespace-nowrap z-20 shadow-lg">
+                    {formatCurrency(Number(m.revenue ?? 0))} ({m.order_count} pesanan)
+                  </div>
+
+                  <div
+                    className="w-full max-w-[42px] bg-gradient-to-t from-primary-600 to-indigo-500 hover:from-primary-700 hover:to-indigo-600 rounded-t-lg transition-all duration-500 shadow-2xs group-hover:brightness-110"
+                    style={{ height: `${heightPercent}%` }}
+                  />
+                  <span className="text-[11px] font-semibold text-gray-500">
+                    {monthLabel}
+                  </span>
+                </div>
+              );
+            })}
           </div>
         </div>
       )}
