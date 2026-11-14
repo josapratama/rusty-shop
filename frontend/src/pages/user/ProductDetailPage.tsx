@@ -149,7 +149,7 @@ export default function ProductDetailPage() {
       localStorage.removeItem("rusty_recently_viewed");
       setRecentlyViewed([]);
       toast.success("Riwayat produk terakhir dilihat dibersihkan");
-    } catch {}
+    } catch { }
   };
 
   const handleCopyLink = async () => {
@@ -238,23 +238,23 @@ export default function ProductDetailPage() {
     product.images?.length > 0
       ? product.images
       : [
-          {
-            id: "0",
-            image_url: "https://placehold.co/600x600?text=No+Image",
-            is_primary: true,
-            sort_order: 0,
-          },
-        ];
+        {
+          id: "0",
+          image_url: "https://placehold.co/600x600?text=No+Image",
+          is_primary: true,
+          sort_order: 0,
+        },
+      ];
 
   const hasDiscount =
     product.original_price != null && product.original_price > product.price;
 
   const discountPercent = hasDiscount
     ? Math.round(
-        ((Number(product.original_price) - Number(product.price)) /
-          Number(product.original_price)) *
-          100
-      )
+      ((Number(product.original_price) - Number(product.price)) /
+        Number(product.original_price)) *
+      100
+    )
     : 0;
 
   return (
@@ -301,9 +301,8 @@ export default function ProductDetailPage() {
                 <button
                   key={img.id}
                   onClick={() => setSelectedImage(idx)}
-                  className={`w-16 h-16 rounded-lg overflow-hidden border-2 shrink-0 transition-colors ${
-                    selectedImage === idx ? "border-primary-500 ring-2 ring-primary-200" : "border-gray-200 hover:border-gray-300"
-                  }`}
+                  className={`w-16 h-16 rounded-lg overflow-hidden border-2 shrink-0 transition-colors ${selectedImage === idx ? "border-primary-500 ring-2 ring-primary-200" : "border-gray-200 hover:border-gray-300"
+                    }`}
                 >
                   <img src={img.image_url} alt="" className="w-full h-full object-cover" />
                 </button>
@@ -359,11 +358,10 @@ export default function ProductDetailPage() {
 
           <div className="flex items-center gap-2 mb-6">
             <span
-              className={`text-sm px-2.5 py-1 rounded-full font-medium ${
-                product.stock > 0
-                  ? "bg-green-100 text-green-700"
-                  : "bg-red-100 text-red-700"
-              }`}
+              className={`text-sm px-2.5 py-1 rounded-full font-medium ${product.stock > 0
+                ? "bg-green-100 text-green-700"
+                : "bg-red-100 text-red-700"
+                }`}
             >
               {product.stock > 0 ? `Stok: ${product.stock} unit` : "Stok Habis"}
             </span>
@@ -409,11 +407,10 @@ export default function ProductDetailPage() {
             <button
               onClick={handleToggleWishlist}
               disabled={togglingWishlist}
-              className={`p-3 rounded-xl border transition-colors flex items-center justify-center ${
-                isWishlisted
-                  ? "border-red-500 bg-red-50 text-red-500"
-                  : "border-gray-300 text-gray-600 hover:text-red-500 hover:border-red-300"
-              }`}
+              className={`p-3 rounded-xl border transition-colors flex items-center justify-center ${isWishlisted
+                ? "border-red-500 bg-red-50 text-red-500"
+                : "border-gray-300 text-gray-600 hover:text-red-500 hover:border-red-300"
+                }`}
               title={isWishlisted ? "Hapus dari Wishlist" : "Tambah ke Wishlist"}
             >
               <Heart size={22} fill={isWishlisted ? "currentColor" : "none"} />
@@ -487,9 +484,8 @@ export default function ProductDetailPage() {
                     <button
                       key={star}
                       onClick={() => setStarFilter(starFilter === star ? null : star)}
-                      className={`w-full flex items-center gap-3 text-xs group hover:bg-white p-1.5 rounded-lg transition-colors text-left ${
-                        starFilter === star ? "bg-amber-50 ring-1 ring-amber-300" : ""
-                      }`}
+                      className={`w-full flex items-center gap-3 text-xs group hover:bg-white p-1.5 rounded-lg transition-colors text-left ${starFilter === star ? "bg-amber-50 ring-1 ring-amber-300" : ""
+                        }`}
                     >
                       <div className="flex items-center gap-1 w-12 text-gray-700 font-medium">
                         <span>{star}</span>
@@ -515,11 +511,10 @@ export default function ProductDetailPage() {
               <span className="text-xs font-semibold text-gray-600 mr-1">Filter Bintang:</span>
               <button
                 onClick={() => setStarFilter(null)}
-                className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all ${
-                  starFilter === null
-                    ? "bg-primary-600 text-white shadow-sm"
-                    : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-                }`}
+                className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all ${starFilter === null
+                  ? "bg-primary-600 text-white shadow-sm"
+                  : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                  }`}
               >
                 Semua ({reviewStats.total})
               </button>
@@ -527,11 +522,10 @@ export default function ProductDetailPage() {
                 <button
                   key={star}
                   onClick={() => setStarFilter(starFilter === star ? null : star)}
-                  className={`px-3 py-1.5 rounded-full text-xs font-medium flex items-center gap-1 transition-all ${
-                    starFilter === star
-                      ? "bg-amber-500 text-white shadow-sm"
-                      : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-                  }`}
+                  className={`px-3 py-1.5 rounded-full text-xs font-medium flex items-center gap-1 transition-all ${starFilter === star
+                    ? "bg-amber-500 text-white shadow-sm"
+                    : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                    }`}
                 >
                   <span>{star}</span>
                   <Star size={11} fill="currentColor" />
@@ -707,11 +701,10 @@ export default function ProductDetailPage() {
                 <button
                   key={img.id}
                   onClick={() => setSelectedImage(idx)}
-                  className={`w-14 h-14 rounded-lg overflow-hidden border-2 shrink-0 transition-opacity ${
-                    selectedImage === idx
-                      ? "border-primary-400 opacity-100 ring-2 ring-primary-400"
-                      : "border-transparent opacity-50 hover:opacity-80"
-                  }`}
+                  className={`w-14 h-14 rounded-lg overflow-hidden border-2 shrink-0 transition-opacity ${selectedImage === idx
+                    ? "border-primary-400 opacity-100 ring-2 ring-primary-400"
+                    : "border-transparent opacity-50 hover:opacity-80"
+                    }`}
                 >
                   <img src={img.image_url} alt="" className="w-full h-full object-cover" />
                 </button>
@@ -797,11 +790,10 @@ export default function ProductDetailPage() {
               {/* Copy Link Button */}
               <button
                 onClick={handleCopyLink}
-                className={`flex items-center gap-2.5 p-3 rounded-xl border text-xs font-semibold transition-colors col-span-2 sm:col-span-1 ${
-                  copiedLink
-                    ? "border-green-300 bg-green-50 text-green-700"
-                    : "border-primary-200 bg-primary-50 hover:bg-primary-100 text-primary-700"
-                }`}
+                className={`flex items-center gap-2.5 p-3 rounded-xl border text-xs font-semibold transition-colors col-span-2 sm:col-span-1 ${copiedLink
+                  ? "border-green-300 bg-green-50 text-green-700"
+                  : "border-primary-200 bg-primary-50 hover:bg-primary-100 text-primary-700"
+                  }`}
               >
                 <span className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${copiedLink ? "bg-green-600 text-white" : "bg-primary-600 text-white"}`}>
                   {copiedLink ? <Check size={14} /> : <Copy size={14} />}

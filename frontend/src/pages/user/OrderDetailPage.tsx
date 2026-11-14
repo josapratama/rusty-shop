@@ -24,6 +24,8 @@ import {
   CheckCircle2,
   XCircle,
   RotateCcw,
+  MessageCircle,
+  AlertCircle,
 } from "lucide-react";
 import toast from "react-hot-toast";
 
@@ -90,12 +92,33 @@ export default function OrderDetailPage() {
     } catch { }
   }
 
-  const handleCancel = async () => {
-    if (!id || !window.confirm("Yakin ingin membatalkan pesanan ini?")) return;
+  // Cancellation Modal State
+  const [showCancelModal, setShowCancelModal] = useState(false);
+  const [cancelReason, setCancelReason] = useState("Ingin mengubah alamat pengiriman");
+  const [customReason, setCustomReason] = useState("");
+
+  const rawPhone = config?.whatsapp_number || "08123456789";
+  let cleanPhone = rawPhone.replace(/\D/g, "");
+  if (cleanPhone.startsWith("0")) cleanPhone = "62" + cleanPhone.slice(1);
+  const waInquiryUrl = order
+    ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent(
+        `Halo ${config?.shop_name || "Rusty Shop"}, saya ingin menanyakan pesanan #${order.order_number} (${formatCurrency(
+          order.total
+        )}). Status pesanan: ${order.status}. Mohon informasinya ya. Terima kasih!`
+      )}`
+    : "#";
+
+  const handleCancel = () => {
+    setShowCancelModal(true);
+  };
+
+  const confirmCancelOrder = async () => {
+    if (!id) return;
     setCancelling(true);
     try {
       await orderService.cancel(id);
       toast.success("Pesanan berhasil dibatalkan");
+      setShowCancelModal(false);
       void queryClient.invalidateQueries({ queryKey: ["order", id] });
       void queryClient.invalidateQueries({ queryKey: ["orders"] });
     } catch (err: unknown) {
@@ -403,11 +426,10 @@ export default function OrderDetailPage() {
                 {/* Step 3: Out for delivery */}
                 <div className="flex items-start gap-3 relative">
                   <div
-                    className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0 z-10 shadow-xs ${
-                      order.status === "completed"
+                    className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0 z-10 shadow-xs ${order.status === "completed"
                         ? "bg-blue-600 text-white"
                         : "bg-blue-100 text-blue-700 ring-2 ring-blue-400 animate-pulse"
-                    }`}
+                      }`}
                   >
                     {order.status === "completed" ? "✓" : "🚚"}
                   </div>
@@ -691,6 +713,86 @@ export default function OrderDetailPage() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+      {/* Cancel Order Modal */}
+      {showCancelModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
+          <div className="bg-white rounded-2xl w-full max-w-md p-6 relative shadow-2xl border border-gray-100">
+            <button
+              onClick={() => setShowCancelModal(false)}
+              className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 p-1 rounded-full hover:bg-gray-100 transition-colors"
+            >
+              <X size={20} />
+            </button>
+
+            <div className="flex items-center gap-2.5 text-red-600 mb-2">
+              <div className="w-9 h-9 rounded-xl bg-red-100 flex items-center justify-center shrink-0">
+                <AlertCircle size={20} />
+              </div>
+              <h3 className="font-bold text-lg text-gray-900">Batalkan Pesanan</h3>
+            </div>
+            <p className="text-xs text-gray-500 mb-4">
+              Nomor Pesanan: <strong>{order.order_number}</strong>. Mohon pilih alasan pembatalan Anda:
+            </p>
+
+            <div className="space-y-2.5 mb-5 text-sm">
+              {[
+                "Ingin mengubah alamat pengiriman",
+                "Ingin mengganti metode pembayaran",
+                "Salah memilih produk / ingin menambah produk lain",
+                "Menemukan harga lebih hemat",
+                "Alasan lainnya",
+              ].map((reason) => (
+                <label
+                  key={reason}
+                  className={`flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-colors ${
+                    cancelReason === reason
+                      ? "bg-red-50/60 border-red-300 font-medium text-gray-900"
+                      : "bg-white border-gray-200 text-gray-600 hover:bg-gray-50"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="cancel_reason"
+                    value={reason}
+                    checked={cancelReason === reason}
+                    onChange={(e) => setCancelReason(e.target.value)}
+                    className="text-red-600 focus:ring-red-500"
+                  />
+                  <span className="text-xs sm:text-sm">{reason}</span>
+                </label>
+              ))}
+
+              {cancelReason === "Alasan lainnya" && (
+                <textarea
+                  rows={2}
+                  value={customReason}
+                  onChange={(e) => setCustomReason(e.target.value)}
+                  placeholder="Tuliskan alasan pembatalan Anda..."
+                  className="input-field text-xs mt-2"
+                />
+              )}
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-gray-100">
+              <button
+                type="button"
+                onClick={() => setShowCancelModal(false)}
+                className="px-4 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
+              >
+                Kembali
+              </button>
+              <button
+                type="button"
+                onClick={confirmCancelOrder}
+                disabled={cancelling}
+                className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-xs font-semibold shadow-xs disabled:opacity-50 transition-colors"
+              >
+                {cancelling ? "Membatalkan..." : "Ya, Batalkan Pesanan"}
+              </button>
+            </div>
           </div>
         </div>
       )}

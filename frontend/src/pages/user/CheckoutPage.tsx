@@ -210,7 +210,7 @@ export default function CheckoutPage() {
 
   const subtotal = cart?.total ?? 0;
   const discountAmount = appliedCoupon ? appliedCoupon.discount_amount : 0;
-  
+
   // Real-time weight-based shipping calculation matching backend
   const totalWeightGrams = items.reduce(
     (sum, item) => sum + (Number(item.weight) || 0) * item.quantity,
@@ -372,11 +372,10 @@ export default function CheckoutPage() {
               {addresses?.map((addr) => (
                 <label
                   key={addr.id}
-                  className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${
-                    selectedAddress === addr.id
-                      ? "border-primary-500 bg-primary-50/30"
-                      : "border-gray-200 hover:border-gray-300"
-                  }`}
+                  className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${selectedAddress === addr.id
+                    ? "border-primary-500 bg-primary-50/30"
+                    : "border-gray-200 hover:border-gray-300"
+                    }`}
                 >
                   <input
                     type="radio"
@@ -416,11 +415,10 @@ export default function CheckoutPage() {
               {PAYMENT_METHODS.map((method) => (
                 <label
                   key={method.value}
-                  className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${
-                    paymentMethod === method.value
-                      ? "border-primary-500 bg-primary-50/30"
-                      : "border-gray-200 hover:border-gray-300"
-                  }`}
+                  className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${paymentMethod === method.value
+                    ? "border-primary-500 bg-primary-50/30"
+                    : "border-gray-200 hover:border-gray-300"
+                    }`}
                 >
                   <input
                     type="radio"
@@ -467,11 +465,10 @@ export default function CheckoutPage() {
                         setNotes((prev) => (prev ? `${prev}\n${preset}` : preset));
                       }
                     }}
-                    className={`text-xs px-2.5 py-1.5 rounded-lg border transition-colors flex items-center gap-1 ${
-                      isActive
-                        ? "bg-primary-50 border-primary-300 text-primary-700 font-semibold"
-                        : "bg-gray-50 border-gray-200 text-gray-600 hover:bg-gray-100"
-                    }`}
+                    className={`text-xs px-2.5 py-1.5 rounded-lg border transition-colors flex items-center gap-1 ${isActive
+                      ? "bg-primary-50 border-primary-300 text-primary-700 font-semibold"
+                      : "bg-gray-50 border-gray-200 text-gray-600 hover:bg-gray-100"
+                      }`}
                   >
                     <span>{preset}</span>
                   </button>
@@ -633,11 +630,10 @@ export default function CheckoutPage() {
                   return (
                     <div
                       key={c.id}
-                      className={`p-4 rounded-xl border transition-all ${
-                        isCurrentApplied
-                          ? "bg-green-50/70 border-green-300 ring-1 ring-green-200"
-                          : "bg-white border-gray-200 hover:border-primary-300 hover:shadow-xs"
-                      }`}
+                      className={`p-4 rounded-xl border transition-all ${isCurrentApplied
+                        ? "bg-green-50/70 border-green-300 ring-1 ring-green-200"
+                        : "bg-white border-gray-200 hover:border-primary-300 hover:shadow-xs"
+                        }`}
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex-1 min-w-0">
@@ -672,11 +668,10 @@ export default function CheckoutPage() {
                           type="button"
                           onClick={() => applySelectedCoupon(c.code)}
                           disabled={isCurrentApplied}
-                          className={`px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0 transition-colors ${
-                            isCurrentApplied
-                              ? "bg-green-600 text-white cursor-default"
-                              : "bg-primary-600 hover:bg-primary-700 text-white shadow-xs"
-                          }`}
+                          className={`px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0 transition-colors ${isCurrentApplied
+                            ? "bg-green-600 text-white cursor-default"
+                            : "bg-primary-600 hover:bg-primary-700 text-white shadow-xs"
+                            }`}
                         >
                           {isCurrentApplied ? "Dipakai" : "Gunakan"}
                         </button>
