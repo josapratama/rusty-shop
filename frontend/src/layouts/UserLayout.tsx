@@ -1,6 +1,7 @@
 import { Outlet } from "react-router-dom";
 import Navbar from "../components/user/Navbar";
 import Footer from "../components/user/Footer";
+import WhatsAppButton from "../components/ui/WhatsAppButton";
 
 export default function UserLayout() {
   return (
@@ -10,6 +11,7 @@ export default function UserLayout() {
         <Outlet />
       </main>
       <Footer />
+      <WhatsAppButton />
     </div>
   );
 }
