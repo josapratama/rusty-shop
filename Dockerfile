@@ -15,7 +15,7 @@ COPY frontend/ ./
 RUN npm run build
 
 # ── Stage 2: Build Backend (Rust / Axum) ─────────────────────────────────────
-FROM rust:1.86-slim-bookworm AS backend-builder
+FROM rust:1.88-slim-bookworm AS backend-builder
 WORKDIR /app
 
 RUN apt-get update && apt-get install -y pkg-config libssl-dev && rm -rf /var/lib/apt/lists/*
