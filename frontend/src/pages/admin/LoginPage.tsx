@@ -4,6 +4,7 @@ import { authService } from "../../services/authService";
 import { useAuthStore } from "../../store/authStore";
 import type { LoginRequest } from "../../types";
 import toast from "react-hot-toast";
+import AuthHubButton from "../../components/AuthHubButton";
 
 export default function AdminLoginPage() {
   const [form, setForm] = useState<LoginRequest>({ email: "", password: "" });
@@ -77,6 +78,7 @@ export default function AdminLoginPage() {
               {loading ? "Memproses..." : "Masuk"}
             </button>
           </form>
+          <AuthHubButton redirectState="admin" />
         </div>
       </div>
     </div>

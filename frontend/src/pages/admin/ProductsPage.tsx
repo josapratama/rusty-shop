@@ -2,6 +2,7 @@ import { useState, useRef, useMemo, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { productService } from "../../services/productService";
 import { categoryService } from "../../services/categoryService";
+import { adminService } from "../../services/adminService";
 import { formatCurrency } from "../../utils/format";
 import LoadingSpinner from "../../components/ui/LoadingSpinner";
 import Pagination from "../../components/ui/Pagination";
@@ -22,6 +23,7 @@ import {
   Star,
   Filter,
   AlertTriangle,
+  Sparkles,
 } from "lucide-react";
 import toast from "react-hot-toast";
 
@@ -53,6 +55,32 @@ export default function ProductsPage() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string>("");
+  const [generatingAi, setGeneratingAi] = useState(false);
+
+  const handleGenerateAiDescription = async () => {
+    if (!form.name.trim()) {
+      toast.error("Isi nama produk terlebih dahulu");
+      return;
+    }
+    setGeneratingAi(true);
+    try {
+      const catName = categories?.find((c) => c.id === form.category_id)?.name;
+      const res = await adminService.generateDescription({
+        name: form.name.trim(),
+        category: catName,
+        existing_description: form.description.trim() || undefined,
+      });
+      const desc = res.data?.data?.description;
+      if (desc) {
+        setForm((prev) => ({ ...prev, description: desc }));
+        toast.success("Deskripsi produk berhasil dibuat dengan AI!");
+      }
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || "Gagal generate deskripsi AI");
+    } finally {
+      setGeneratingAi(false);
+    }
+  };
   const [stockFilter, setStockFilter] = useState<
     "all" | "in_stock" | "low_stock" | "out_of_stock"
   >("all");
@@ -476,9 +504,20 @@ export default function ProductsPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Deskripsi
-                </label>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-sm font-medium text-gray-700">
+                    Deskripsi
+                  </label>
+                  <button
+                    type="button"
+                    onClick={handleGenerateAiDescription}
+                    disabled={generatingAi || !form.name.trim()}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 disabled:opacity-50 transition-colors"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    {generatingAi ? "Membuat..." : "Generate dengan AI"}
+                  </button>
+                </div>
                 <textarea
                   rows={3}
                   value={form.description}

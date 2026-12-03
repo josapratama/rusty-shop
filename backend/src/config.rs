@@ -18,6 +18,13 @@ pub struct AppConfig {
     pub email_from: String,
     pub app_name: String,
     pub wabridge_url: Option<String>,
+    // AI Hub & AuthHub SSO (optional; defaults to internal ecosystem values)
+    pub ai_hub_url: String,
+    pub ai_hub_api_key: String,
+    pub authhub_url: String,
+    pub authhub_internal_url: String,
+    pub authhub_client_id: String,
+    pub authhub_client_secret: String,
 }
 
 impl AppConfig {
@@ -68,6 +75,24 @@ impl AppConfig {
             app_name: std::env::var("APP_NAME")
                 .unwrap_or_else(|_| "Online Shop".to_string()),
             wabridge_url: std::env::var("WABRIDGE_URL").ok().filter(|s| !s.is_empty()),
+            ai_hub_url: std::env::var("AI_HUB_URL")
+                .unwrap_or_else(|_| "http://vps-035f2226-ai-hub:4000".to_string())
+                .trim_end_matches('/')
+                .to_string(),
+            ai_hub_api_key: std::env::var("AI_HUB_API_KEY")
+                .unwrap_or_else(|_| "aih_live_default_key_2026".to_string()),
+            authhub_url: std::env::var("AUTHHUB_URL")
+                .unwrap_or_else(|_| "https://auth.josapratama.com".to_string())
+                .trim_end_matches('/')
+                .to_string(),
+            authhub_internal_url: std::env::var("AUTHHUB_INTERNAL_URL")
+                .unwrap_or_else(|_| "http://vps-035f2226-auth:4100".to_string())
+                .trim_end_matches('/')
+                .to_string(),
+            authhub_client_id: std::env::var("AUTHHUB_CLIENT_ID")
+                .unwrap_or_else(|_| "ah_client_rustyshop_7e4a2b".to_string()),
+            authhub_client_secret: std::env::var("AUTHHUB_CLIENT_SECRET")
+                .unwrap_or_else(|_| "ah_secret_rustyshop_9d2f4c1a8b7e6d5c4a3b2e".to_string()),
         })
     }
 }

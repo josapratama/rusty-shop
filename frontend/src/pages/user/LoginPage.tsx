@@ -4,6 +4,7 @@ import { authService } from "../../services/authService";
 import { useAuthStore } from "../../store/authStore";
 import type { LoginRequest } from "../../types";
 import toast from "react-hot-toast";
+import AuthHubButton from "../../components/AuthHubButton";
 
 export default function LoginPage() {
   const [form, setForm] = useState<LoginRequest>({ email: "", password: "" });
@@ -79,6 +80,8 @@ export default function LoginPage() {
               {loading ? "Memproses..." : "Masuk"}
             </button>
           </form>
+
+          <AuthHubButton redirectState={from} />
 
           <p className="text-center text-sm text-gray-600 mt-6">
             Belum punya akun?{" "}

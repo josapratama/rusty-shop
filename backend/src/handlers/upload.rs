@@ -81,11 +81,8 @@ pub async fn upload_payment_proof(
         .await
         .map_err(|_| AppError::InternalServerError)?;
 
-    // Return public URL
-    let public_url = format!(
-        "{}/uploads/payment_proofs/{}/{}",
-        state.config.base_url, user_id, filename
-    );
+    // Return relative public URL so it works across any domain/proxy
+    let public_url = format!("/uploads/payment_proofs/{}/{}", user_id, filename);
 
     Ok(response::created(serde_json::json!({
         "url": public_url,
@@ -185,7 +182,7 @@ pub async fn upload_product_image(
         .await
         .map_err(|_| AppError::InternalServerError)?;
 
-    let public_url = format!("{}/uploads/products/{}", state.config.base_url, filename);
+    let public_url = format!("/uploads/products/{}", filename);
 
     Ok(response::created(serde_json::json!({
         "url": public_url,

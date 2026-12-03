@@ -26,6 +26,9 @@ pub enum AppError {
     #[error("Internal server error")]
     InternalServerError,
 
+    #[error("Bad gateway: {0}")]
+    BadGateway(String),
+
     #[error("Database error: {0}")]
     DatabaseError(#[from] sqlx::Error),
 
@@ -45,6 +48,7 @@ impl IntoResponse for AppError {
                 StatusCode::INTERNAL_SERVER_ERROR,
                 "Internal server error".to_string(),
             ),
+            AppError::BadGateway(msg) => (StatusCode::BAD_GATEWAY, msg.clone()),
             AppError::DatabaseError(e) => {
                 tracing::error!("Database error: {:?}", e);
                 (

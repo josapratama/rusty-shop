@@ -47,14 +47,16 @@ import AdminCoupons from "./pages/admin/CouponsPage";
 import AdminReports from "./pages/admin/ReportsPage";
 import AdminSettings from "./pages/admin/SettingsPage";
 import AdminLoginPage from "./pages/admin/LoginPage";
+import AuthCallbackPage from "./pages/AuthCallbackPage";
 
 export default function App() {
   return (
     <>
       <ScrollToTop />
       <Routes>
-        {/* Admin Login */}
+        {/* Admin Login & SSO Callback */}
         <Route path="/admin/login" element={<AdminLoginPage />} />
+        <Route path="/auth/callback" element={<AuthCallbackPage />} />
 
         {/* Admin Routes */}
         <Route

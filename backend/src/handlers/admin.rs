@@ -3,7 +3,7 @@ use axum::{
 };
 use chrono::{DateTime, Utc};
 use rust_decimal::Decimal;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::{
@@ -245,5 +245,72 @@ pub async fn sales_report(
             "total_revenue": p.total_revenue,
         })).collect::<Vec<_>>(),
         "order_status_summary": order_status_summary,
+    })))
+}
+
+#[derive(Deserialize)]
+pub struct GenerateDescriptionReq {
+    pub name: String,
+    pub category: Option<String>,
+    pub existing_description: Option<String>,
+}
+
+/// POST /admin/ai/generate-description
+pub async fn generate_product_description(
+    State(state): State<AppState>,
+    axum::Json(body): axum::Json<GenerateDescriptionReq>,
+) -> AppResult<impl axum::response::IntoResponse> {
+    if body.name.trim().is_empty() {
+        return Err(AppError::BadRequest("Nama produk wajib diisi".to_string()));
+    }
+
+    let cat = body.category.as_deref().unwrap_or("Umum");
+    let existing = body.existing_description.as_deref().unwrap_or("");
+    let prompt = format!(
+        "Buatkan deskripsi produk toko online yang menarik, persuasif, profesional, dan rapi dalam Bahasa Indonesia (2-4 kalimat + poin keunggulan singkat jika relevan) untuk produk berikut:\nNama Produk: {}\nKategori: {}\n{}\n\nKembalikan HANYA teks deskripsi produk siap pakai tanpa kata pengantar atau tanda kutip.",
+        body.name.trim(),
+        cat,
+        if existing.trim().is_empty() { String::new() } else { format!("Catatan/Draf: {}", existing.trim()) }
+    );
+
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(25))
+        .build()
+        .map_err(|_| AppError::InternalServerError)?;
+
+    let endpoint = format!("{}/v1/chat/completions", state.config.ai_hub_url);
+    let payload = serde_json::json!({
+        "model": "gemini-2.5-flash",
+        "messages": [{"role": "user", "content": prompt}],
+        "max_tokens": 2048,
+        "temperature": 0.7
+    });
+
+    let res = client
+        .post(&endpoint)
+        .bearer_auth(&state.config.ai_hub_api_key)
+        .json(&payload)
+        .send()
+        .await
+        .map_err(|e| AppError::BadGateway(format!("Gagal menghubungi AI Hub: {}", e)))?;
+
+    if !res.status().is_success() {
+        let txt = res.text().await.unwrap_or_default();
+        return Err(AppError::BadGateway(format!("AI Hub error: {}", txt)));
+    }
+
+    let json: serde_json::Value = res
+        .json()
+        .await
+        .map_err(|_| AppError::BadGateway("Gagal memproses respon AI Hub".to_string()))?;
+
+    let generated = json["choices"][0]["message"]["content"]
+        .as_str()
+        .unwrap_or("")
+        .trim()
+        .to_string();
+
+    Ok(response::success(serde_json::json!({
+        "description": generated
     })))
 }

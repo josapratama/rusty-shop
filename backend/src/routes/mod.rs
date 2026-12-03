@@ -65,6 +65,8 @@ fn public_routes() -> Router<AppState> {
         // Auth (rate-limited)
         .route("/auth/register", post(auth::register))
         .route("/auth/login", post(auth::login))
+        .route("/auth/authhub/config", get(auth::authhub_config))
+        .route("/auth/authhub/callback", post(auth::authhub_callback))
         .layer(
             ServiceBuilder::new()
                 .layer(GovernorLayer { config: auth_rate_limit }),
@@ -153,6 +155,8 @@ fn admin_routes(state: AppState) -> Router<AppState> {
         // Settings / Config (Admin)
         .route("/admin/config", get(config::get_shop_config))
         .route("/admin/config", put(config::update_shop_config))
+        // AI Hub Description Generator (Admin)
+        .route("/admin/ai/generate-description", post(admin::generate_product_description))
         .layer(middleware::from_fn(require_admin))
         .layer(middleware::from_fn_with_state(state, require_auth))
 }
