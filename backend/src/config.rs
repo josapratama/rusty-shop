@@ -8,6 +8,7 @@ pub struct AppConfig {
     pub host: String,
     pub port: u16,
     pub frontend_url: String,
+    #[allow(dead_code)]
     pub base_url: String,
     pub upload_dir: String,
     // Email / SMTP — all optional; if not set, emails are silently skipped

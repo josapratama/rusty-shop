@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { Routes, Route, useLocation } from "react-router-dom";
 
 function ScrollToTop() {
@@ -37,21 +37,27 @@ import FaqPage from "./pages/user/FaqPage";
 import PrivacyPage from "./pages/user/PrivacyPage";
 import TermsPage from "./pages/user/TermsPage";
 
-// Admin Pages
-import AdminDashboard from "./pages/admin/DashboardPage";
-import AdminCategories from "./pages/admin/CategoriesPage";
-import AdminProducts from "./pages/admin/ProductsPage";
-import AdminUsers from "./pages/admin/UsersPage";
-import AdminOrders from "./pages/admin/OrdersPage";
-import AdminCoupons from "./pages/admin/CouponsPage";
-import AdminReports from "./pages/admin/ReportsPage";
-import AdminSettings from "./pages/admin/SettingsPage";
-import AdminLoginPage from "./pages/admin/LoginPage";
+// Admin Pages (lazy-loaded to keep storefront bundle fast)
+const AdminDashboard = lazy(() => import("./pages/admin/DashboardPage"));
+const AdminCategories = lazy(() => import("./pages/admin/CategoriesPage"));
+const AdminProducts = lazy(() => import("./pages/admin/ProductsPage"));
+const AdminUsers = lazy(() => import("./pages/admin/UsersPage"));
+const AdminOrders = lazy(() => import("./pages/admin/OrdersPage"));
+const AdminCoupons = lazy(() => import("./pages/admin/CouponsPage"));
+const AdminReports = lazy(() => import("./pages/admin/ReportsPage"));
+const AdminSettings = lazy(() => import("./pages/admin/SettingsPage"));
+const AdminLoginPage = lazy(() => import("./pages/admin/LoginPage"));
 import AuthCallbackPage from "./pages/AuthCallbackPage";
 
 export default function App() {
   return (
-    <>
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center bg-gray-50">
+          <div className="w-8 h-8 border-4 border-primary-600 border-t-transparent rounded-full animate-spin" />
+        </div>
+      }
+    >
       <ScrollToTop />
       <Routes>
         {/* Admin Login & SSO Callback */}
@@ -143,6 +149,6 @@ export default function App() {
           />
         </Route>
       </Routes>
-    </>
+    </Suspense>
   );
 }

@@ -195,6 +195,7 @@ pub struct AuthHubCallbackRequest {
 #[derive(Deserialize)]
 struct AuthHubTokenResponse {
     user: Option<AuthHubUser>,
+    #[serde(rename = "accessToken", alias = "access_token")]
     access_token: Option<String>,
 }
 
@@ -203,6 +204,10 @@ struct AuthHubUser {
     email: String,
     name: Option<String>,
     role: Option<String>,
+    #[serde(rename = "appRole", alias = "app_role")]
+    app_role: Option<String>,
+    #[serde(rename = "globalRole", alias = "global_role")]
+    global_role: Option<String>,
 }
 
 pub async fn authhub_config(
@@ -240,11 +245,11 @@ pub async fn authhub_callback(
     let token_res = client
         .post(format!("{internal_base}/api/v1/auth/token"))
         .json(&serde_json::json!({
-            "grant_type": "authorization_code",
+            "grantType": "authorization_code",
             "code": body.code.trim(),
-            "client_id": state.config.authhub_client_id,
-            "client_secret": state.config.authhub_client_secret,
-            "redirect_uri": body.redirect_uri.trim(),
+            "clientId": state.config.authhub_client_id,
+            "clientSecret": state.config.authhub_client_secret,
+            "redirectUri": body.redirect_uri.trim(),
         }))
         .send()
         .await
@@ -322,7 +327,13 @@ pub async fn authhub_callback(
             .filter(|s| !s.is_empty())
             .unwrap_or_else(|| email.split('@').next().unwrap_or("User"))
             .to_string();
-        let role = match sso_user.role.as_deref().map(|r| r.to_lowercase()).as_deref() {
+        let effective_role = sso_user
+            .app_role
+            .as_deref()
+            .or(sso_user.global_role.as_deref())
+            .or(sso_user.role.as_deref())
+            .map(|r| r.to_lowercase());
+        let role = match effective_role.as_deref() {
             Some("admin") | Some("superadmin") => UserRole::Admin,
             _ => UserRole::User,
         };

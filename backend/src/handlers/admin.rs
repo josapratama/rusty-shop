@@ -273,42 +273,7 @@ pub async fn generate_product_description(
         if existing.trim().is_empty() { String::new() } else { format!("Catatan/Draf: {}", existing.trim()) }
     );
 
-    let client = reqwest::Client::builder()
-        .timeout(std::time::Duration::from_secs(25))
-        .build()
-        .map_err(|_| AppError::InternalServerError)?;
-
-    let endpoint = format!("{}/v1/chat/completions", state.config.ai_hub_url);
-    let payload = serde_json::json!({
-        "model": "gemini-2.5-flash",
-        "messages": [{"role": "user", "content": prompt}],
-        "max_tokens": 2048,
-        "temperature": 0.7
-    });
-
-    let res = client
-        .post(&endpoint)
-        .bearer_auth(&state.config.ai_hub_api_key)
-        .json(&payload)
-        .send()
-        .await
-        .map_err(|e| AppError::BadGateway(format!("Gagal menghubungi AI Hub: {}", e)))?;
-
-    if !res.status().is_success() {
-        let txt = res.text().await.unwrap_or_default();
-        return Err(AppError::BadGateway(format!("AI Hub error: {}", txt)));
-    }
-
-    let json: serde_json::Value = res
-        .json()
-        .await
-        .map_err(|_| AppError::BadGateway("Gagal memproses respon AI Hub".to_string()))?;
-
-    let generated = json["choices"][0]["message"]["content"]
-        .as_str()
-        .unwrap_or("")
-        .trim()
-        .to_string();
+    let generated = super::ai::call_ai_hub(&state.config, None, &prompt, 2048, 0.7).await?;
 
     Ok(response::success(serde_json::json!({
         "description": generated

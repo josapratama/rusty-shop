@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ShoppingCart, Heart, Star } from "lucide-react";
-import { formatCurrency } from "../../utils/format";
+import { formatCurrency, normalizeMediaUrl } from "../../utils/format";
 import { cartService } from "../../services/cartService";
 import { wishlistService } from "../../services/wishlistService";
 import { useAuthStore } from "../../store/authStore";
@@ -89,7 +89,7 @@ export default function ProductCard({ product, isWishlisted = false, onWishlistT
       <div className="aspect-square overflow-hidden rounded-t-xl bg-gray-100 relative">
         <img
           src={
-            product.primary_image ??
+            normalizeMediaUrl(product.primary_image) ||
             "https://placehold.co/400x400?text=No+Image"
           }
           alt={product.name}

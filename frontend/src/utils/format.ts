@@ -49,3 +49,8 @@ export const getOrderStatusColor = (status: OrderStatus): string => {
   };
   return colors[status] ?? "bg-gray-100 text-gray-800";
 };
+
+export const normalizeMediaUrl = (url?: string | null): string => {
+  if (!url) return "";
+  return url.replace(/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/uploads\//, "/uploads/");
+};

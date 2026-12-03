@@ -14,7 +14,7 @@ use tower_http::services::{ServeDir, ServeFile};
 
 use crate::{
     config::AppState,
-    handlers::{admin, auth, cart, address, category, order, product, upload, user, coupon, review, wishlist, config},
+    handlers::{admin, ai, auth, cart, address, category, order, product, upload, user, coupon, review, wishlist, config},
     middleware::auth::{require_admin, require_auth},
 };
 
@@ -65,17 +65,21 @@ fn public_routes() -> Router<AppState> {
         // Auth (rate-limited)
         .route("/auth/register", post(auth::register))
         .route("/auth/login", post(auth::login))
-        .route("/auth/authhub/config", get(auth::authhub_config))
         .route("/auth/authhub/callback", post(auth::authhub_callback))
         .layer(
             ServiceBuilder::new()
                 .layer(GovernorLayer { config: auth_rate_limit }),
         )
+        // AuthHub SSO config (read-only, non-rate-limited)
+        .route("/auth/authhub/config", get(auth::authhub_config))
         // Products (public)
         .route("/products", get(product::list_products))
         .route("/products/:slug", get(product::get_product))
         .route("/products/:slug/related", get(product::get_related_products))
         .route("/products/:id/reviews", get(review::list_product_reviews))
+        .route("/products/:id/reviews/summary", get(ai::summarize_reviews))
+        // AI Shopping Assistant (public)
+        .route("/ai/assistant", post(ai::shopping_assistant))
         // Categories (public)
         .route("/categories", get(category::list_categories))
         .route("/categories/:slug", get(category::get_category))

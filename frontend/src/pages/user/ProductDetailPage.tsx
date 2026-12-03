@@ -5,6 +5,7 @@ import { productService } from "../../services/productService";
 import { cartService } from "../../services/cartService";
 import { wishlistService } from "../../services/wishlistService";
 import { reviewService } from "../../services/reviewService";
+import { aiService } from "../../services/aiService";
 import { useAuthStore } from "../../store/authStore";
 import { useCartStore } from "../../store/cartStore";
 import { formatCurrency, formatDateTime } from "../../utils/format";
@@ -27,6 +28,8 @@ import {
   Check,
   Eye,
   Trash2,
+  Sparkles,
+  Loader2,
 } from "lucide-react";
 import toast from "react-hot-toast";
 
@@ -49,6 +52,12 @@ export default function ProductDetailPage() {
   const [isWishlisted, setIsWishlisted] = useState(false);
   const [togglingWishlist, setTogglingWishlist] = useState(false);
   const [starFilter, setStarFilter] = useState<number | null>(null);
+  const [aiSummary, setAiSummary] = useState<string | null>(null);
+  const [aiSummaryLoading, setAiSummaryLoading] = useState(false);
+
+  useEffect(() => {
+    setAiSummary(null);
+  }, [slug]);
 
   // Lightbox & Share State
   const [lightboxOpen, setLightboxOpen] = useState(false);
@@ -448,6 +457,54 @@ export default function ProductDetailPage() {
           </div>
         ) : (
           <div className="space-y-6">
+            {/* AI Review Summary */}
+            <div className="bg-primary-50/60 border border-primary-100 rounded-2xl p-4 sm:p-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-primary-600" />
+                  <span className="text-sm font-semibold text-gray-900">
+                    Ringkasan Ulasan AI
+                  </span>
+                </div>
+                {!aiSummary && (
+                  <button
+                    type="button"
+                    disabled={aiSummaryLoading}
+                    onClick={async () => {
+                      if (!product?.id) return;
+                      setAiSummaryLoading(true);
+                      try {
+                        const res = await aiService.summarizeReviews(product.id);
+                        setAiSummary(res.data.data.summary ?? "Belum cukup ulasan untuk diringkas.");
+                      } catch {
+                        toast.error("Gagal merangkum ulasan dengan AI");
+                      } finally {
+                        setAiSummaryLoading(false);
+                      }
+                    }}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-primary-600 text-white hover:bg-primary-700 disabled:opacity-60 transition-colors"
+                  >
+                    {aiSummaryLoading ? (
+                      <>
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        Meringkas...
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="w-3.5 h-3.5" />
+                        Ringkas Ulasan
+                      </>
+                    )}
+                  </button>
+                )}
+              </div>
+              {aiSummary && (
+                <p className="mt-2.5 text-sm text-gray-700 leading-relaxed">
+                  {aiSummary}
+                </p>
+              )}
+            </div>
+
             {/* Rating Breakdown Card */}
             <div className="bg-gray-50/80 border border-gray-200/80 rounded-2xl p-6 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
               {/* Left Score Summary */}
